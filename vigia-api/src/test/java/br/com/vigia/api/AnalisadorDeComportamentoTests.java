@@ -1,0 +1,73 @@
+package br.com.vigia.api;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
+
+/** O @Transactional desfaz tudo no fim de cada teste, sem sujar o banco. */
+@SpringBootTest
+@Transactional
+class AnalisadorDeComportamentoTests {
+
+    @Autowired
+    private ComportamentoRepository repositorio;
+
+    private AnalisadorDeComportamento aprendendo;
+    private AnalisadorDeComportamento vigiando;
+
+    @BeforeEach
+    void preparar() {
+        aprendendo = new AnalisadorDeComportamento(repositorio, true);
+        vigiando = new AnalisadorDeComportamento(repositorio, false);
+        aprendendo.analisar(conexao("teste-lib-1.0.jar", "normal.test:443"));
+    }
+
+    @Test
+    void repeticaoSoAumentaOContador() {
+        Comportamento repetido = vigiando.analisar(conexao("teste-lib-1.0.jar", "normal.test:443"));
+
+        assertEquals(Situacao.NORMAL, repetido.getSituacao());
+        assertEquals(2, repetido.getVezes());
+    }
+
+    @Test
+    void versaoNovaComOMesmoComportamentoENormal() {
+        Comportamento atualizada = vigiando.analisar(conexao("teste-lib-2.0.jar", "normal.test:443"));
+
+        assertEquals(Situacao.NORMAL, atualizada.getSituacao());
+    }
+
+    @Test
+    void versaoNovaComDestinoNovoGeraAlerta() {
+        Comportamento suspeito = vigiando.analisar(conexao("teste-lib-2.0.jar", "estranho.test:443"));
+
+        assertEquals(Situacao.ALERTA, suspeito.getSituacao());
+    }
+
+    @Test
+    void bibliotecaNuncaVistaGeraAlerta() {
+        Comportamento suspeito = vigiando.analisar(conexao("teste-outra-1.0.jar", "normal.test:443"));
+
+        assertEquals(Situacao.ALERTA, suspeito.getSituacao());
+    }
+
+    @Test
+    void alertaSoViraNormalDepoisDeAprovado() {
+        Comportamento suspeito = vigiando.analisar(conexao("teste-lib-2.0.jar", "estranho.test:443"));
+        assertEquals(Situacao.ALERTA,
+                vigiando.analisar(conexao("teste-lib-2.1.jar", "estranho.test:443")).getSituacao());
+
+        vigiando.aprovar(suspeito.getId());
+
+        assertEquals(Situacao.NORMAL,
+                vigiando.analisar(conexao("teste-lib-2.2.jar", "estranho.test:443")).getSituacao());
+    }
+
+    private Evento conexao(String biblioteca, String destino) {
+        return new Evento(biblioteca, "CONEXAO", destino);
+    }
+}
