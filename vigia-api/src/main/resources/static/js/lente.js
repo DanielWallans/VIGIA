@@ -173,7 +173,7 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
             const inicio = i / laminas.length * 0.5;
             const nascida = Math.max(entre(inicio, inicio + 0.2, introducao), 0.001);
             const fecho = 1 - abertura;
-            const raio = (RAIO - fecho * 0.6 + lamina.saida * (1 - fecho * 0.4) + lamina.toque * 0.42) * nascida;
+            const raio = (RAIO + lamina.saida + lamina.toque * 0.42) * nascida;
             const respiro = fecho * 0.3 * Math.sin(angulo * 4 + tempo * 1.8);
             matriz.makeRotationZ(angulo + fecho * 1.1 - (1 - nascida) * 0.9);
             matriz.multiply(parte.makeTranslation(raio, 0, 0));

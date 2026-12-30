@@ -17,6 +17,7 @@
     <form method="post" th:action="@{/entrar}">
         <p class="erro" role="alert" th:if="${param.error}">Usuário ou senha incorretos.</p>
         <p role="status" th:if="${param.saiu}">Você saiu do painel.</p>
+        <p role="status" th:if="${param.expirou}">Esta página ficou aberta por muito tempo. Entre de novo.</p>
         <label for="username">Usuário</label>
         <input id="username" name="username" autocomplete="username" autocapitalize="none" required autofocus>
         <label for="password">Senha</label>

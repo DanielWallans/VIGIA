@@ -96,7 +96,7 @@ No centro do painel há uma lente feita de lâminas, como o diafragma de uma câ
 - **Cada biblioteca ocupa um setor da lente.** As lâminas se levantam sob o mouse; clique para abrir o que aquela biblioteca já fez.
 - **Quem sai do normal se projeta para fora**, em laranja. Ao aprovar, volta para o lugar.
 - **O movimento mostra o modo.** Vigiando, uma onda dá a volta na lente, como numa ronda. Aprendendo, as lâminas ondulam.
-- **No login, a lente se recolhe** enquanto a senha é digitada.
+- **No login, as lâminas se viram** enquanto a senha é digitada.
 
 Alertas novos aparecem sozinhos, sem recarregar a página. Se o navegador não tiver WebGL, o painel funciona sem a cena 3D.
 

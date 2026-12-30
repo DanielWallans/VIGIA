@@ -79,6 +79,29 @@ class PainelNoNavegadorTests {
         assertEquals("/entrar", visitar("/").uri().getPath());
     }
 
+    @Test
+    void entrarDeNovoPorUmaTelaAntigaVaiParaOPainel() throws Exception {
+        HttpResponse<String> telaAntiga = visitar("/entrar");
+        enviar("/entrar", telaAntiga, "&username=admin&password=senha-de-teste");
+
+        HttpResponse<String> depois = enviar("/entrar", telaAntiga, "&username=admin&password=senha-de-teste");
+
+        assertEquals(200, depois.statusCode());
+        assertEquals("/", depois.uri().getPath());
+    }
+
+    @Test
+    void telaDeLoginVencidaPedeParaEntrarDeNovo() throws Exception {
+        HttpResponse<String> telaAntiga = visitar("/entrar");
+        fechar();
+        abrir();
+
+        HttpResponse<String> depois = enviar("/entrar", telaAntiga, "&username=admin&password=senha-de-teste");
+
+        assertEquals("/entrar", depois.uri().getPath());
+        assertTrue(depois.body().contains("Entre de novo."));
+    }
+
     private HttpResponse<String> entrar(String senha) throws Exception {
         return enviar("/entrar", visitar("/entrar"), "&username=admin&password=" + senha);
     }
