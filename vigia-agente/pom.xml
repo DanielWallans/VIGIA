@@ -3,7 +3,7 @@
 
     <groupId>br.com.vigia</groupId>
     <artifactId>vigia-agente</artifactId>
-    <version>0.5.1</version>
+    <version>0.5.2</version>
 
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
