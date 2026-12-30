@@ -167,6 +167,7 @@ curl -u admin http://localhost:8080/alertas
 - Ele avisa, mas **não bloqueia** nada.
 - Só enxerga conexões TCP feitas por `Socket` e `SocketChannel`, comandos iniciados pelo Java e links e arquivos abertos com `java.awt.Desktop`. Código nativo passa despercebido, e leitura de arquivos não é observada.
 - De links e arquivos abertos, guarda só o site (`wa.me`) e o tipo (`.pdf`). O resto do link e o nome do arquivo podem ter dados pessoais, então não saem do seu sistema.
+- Ao fechar, o agente segura o sistema por até 2 segundos para enviar os últimos registros. Se a API estiver fora do ar, ou se o processo for encerrado à força, eles se perdem.
 - Quando o próprio Java abre o navegador por causa de um link, só o link é registrado, e não o programa do navegador.
 - Um código malicioso feito para enganar o agente pode conseguir, já que os dois rodam no mesmo processo. Use como uma camada a mais, não como a única.
 - O que acontecer durante o aprendizado é considerado normal, mesmo que seja ruim.
