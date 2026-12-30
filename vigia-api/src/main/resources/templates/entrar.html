@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Entrar no Vigia</title>
+    <link rel="stylesheet" th:href="@{/painel.css}">
+</head>
+<body class="entrada">
+<main>
+    <h1>Vigia</h1>
+    <p class="modo">Entre para ver os alertas.</p>
+    <p class="mensagem erro" role="alert" th:if="${param.error}">Usuário ou senha incorretos.</p>
+    <p class="mensagem" role="status" th:if="${param.saiu}">Você saiu do painel.</p>
+    <form method="post" th:action="@{/entrar}">
+        <label for="username">Usuário</label>
+        <input id="username" name="username" autocomplete="username" required autofocus>
+        <label for="password">Senha</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit">Entrar</button>
+    </form>
+</main>
+</body>
+</html>

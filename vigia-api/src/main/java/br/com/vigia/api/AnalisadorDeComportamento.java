@@ -39,12 +39,12 @@ public class AnalisadorDeComportamento {
         }
 
         Situacao situacao = ehNormal(biblioteca, evento) ? Situacao.NORMAL : Situacao.ALERTA;
+        Comportamento novo = repositorio.save(new Comportamento(biblioteca, evento, situacao));
         if (situacao == Situacao.ALERTA) {
-            LOG.warn("ALERTA: {} {} fez algo novo: {} em {}",
-                    biblioteca.nome(), biblioteca.versao(), evento.acao(), evento.destino());
+            LOG.warn("ALERTA: {} {} fez algo novo: {} {}",
+                    novo.getBiblioteca(), novo.getVersao(), novo.descreverAcao(), novo.getDestino());
         }
-        return repositorio.save(
-                new Comportamento(biblioteca, evento.acao(), evento.destino(), situacao));
+        return novo;
     }
 
     /** Uma versao nova e normal quando faz o mesmo que outra versao ja aprovada fazia. */

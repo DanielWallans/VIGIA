@@ -9,6 +9,7 @@
 </head>
 <body>
 <header>
+    <form class="sair" method="post" th:action="@{/sair}"><button type="submit">Sair</button></form>
     <h1>Vigia</h1>
     <p class="modo" th:if="${aprendendo}"><strong>Aprendendo</strong> Tudo que acontece é memorizado como normal. Nenhum alerta novo é gerado.</p>
     <p class="modo vigiando" th:unless="${aprendendo}"><strong>Vigiando</strong> Qualquer comportamento novo gera um alerta.</p>
@@ -28,10 +29,11 @@
                         <span th:text="${alerta.acao}">conectou em</span>
                         <code th:text="${alerta.destino}">destino:443</code>
                     </p>
+                    <p class="detalhe" th:unless="${#strings.isEmpty(alerta.chamadoPor)}" th:text="|Chamado por: ${alerta.chamadoPor}|"></p>
                     <p class="detalhe" th:text="|Primeira vez: ${alerta.primeiraVez}. Aconteceu ${alerta.vezes} ${alerta.vezes == 1 ? 'vez' : 'vezes'}.|"></p>
                 </div>
                 <form method="post" th:action="@{/painel/alertas/{id}/aprovar(id=${alerta.id})}">
-                    <button type="submit" th:aria-label="|Aprovar ${alerta.biblioteca} ${alerta.versao} em ${alerta.destino}|">Aprovar</button>
+                    <button type="submit" th:aria-label="|Aprovar ${alerta.biblioteca} ${alerta.versao} ${alerta.acao} ${alerta.destino}|">Aprovar</button>
                 </form>
             </li>
         </ul>

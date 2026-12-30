@@ -33,6 +33,9 @@ public class Comportamento {
     @Column(nullable = false)
     private String destino;
 
+    @Column(length = 1000)
+    private String chamadoPor;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Situacao situacao;
@@ -49,15 +52,24 @@ public class Comportamento {
     protected Comportamento() {
     }
 
-    public Comportamento(NomeDeBiblioteca biblioteca, String acao, String destino, Situacao situacao) {
+    public Comportamento(NomeDeBiblioteca biblioteca, Evento evento, Situacao situacao) {
         this.biblioteca = biblioteca.nome();
         this.versao = biblioteca.versao();
-        this.acao = acao;
-        this.destino = destino;
+        this.acao = evento.acao();
+        this.destino = evento.destino();
+        this.chamadoPor = evento.chamadoPor();
         this.situacao = situacao;
         this.vezes = 1;
         this.primeiraVez = Instant.now();
         this.ultimaVez = primeiraVez;
+    }
+
+    public String descreverAcao() {
+        return switch (acao) {
+            case "CONEXAO" -> "conectou em";
+            case "COMANDO" -> "executou";
+            default -> acao;
+        };
     }
 
     public void repetir() {
@@ -87,6 +99,10 @@ public class Comportamento {
 
     public String getDestino() {
         return destino;
+    }
+
+    public String getChamadoPor() {
+        return chamadoPor;
     }
 
     public Situacao getSituacao() {

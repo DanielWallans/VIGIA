@@ -2,6 +2,8 @@ package br.com.vigia.api;
 
 import java.util.List;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,7 +26,7 @@ public class EventoController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public EventoSalvo registrar(@RequestBody Evento evento) {
+    public EventoSalvo registrar(@Valid @RequestBody Evento evento) {
         analisador.analisar(evento);
         return repositorio.save(new EventoSalvo(evento));
     }

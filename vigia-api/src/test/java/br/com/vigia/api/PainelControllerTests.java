@@ -3,6 +3,9 @@ package br.com.vigia.api;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -32,7 +35,10 @@ class PainelControllerTests {
 
     @BeforeEach
     void preparar() {
-        navegador = MockMvcBuilders.webAppContextSetup(contexto).build();
+        navegador = MockMvcBuilders.webAppContextSetup(contexto)
+                .apply(springSecurity())
+                .defaultRequest(get("/").with(user("admin")))
+                .build();
     }
 
     @Test
@@ -43,6 +49,7 @@ class PainelControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("teste-painel 1.0")))
                 .andExpect(content().string(containsString("estranho.test:443")))
+                .andExpect(content().string(containsString("Chamado por: loja-1.0.jar")))
                 .andExpect(content().string(containsString(enderecoDeAprovar(alerta))));
     }
 
@@ -50,7 +57,7 @@ class PainelControllerTests {
     void aprovarTransformaEmNormalEVoltaParaOPainel() throws Exception {
         Comportamento alerta = salvarAlerta("estranho.test:443");
 
-        navegador.perform(post(enderecoDeAprovar(alerta))).andExpect(redirectedUrl("/"));
+        navegador.perform(post(enderecoDeAprovar(alerta)).with(csrf())).andExpect(redirectedUrl("/"));
 
         assertEquals(Situacao.NORMAL, alerta.getSituacao());
         navegador.perform(get("/"))
@@ -59,7 +66,7 @@ class PainelControllerTests {
 
     @Test
     void aprovarAlertaInexistenteVoltaParaOPainel() throws Exception {
-        navegador.perform(post("/painel/alertas/0/aprovar")).andExpect(redirectedUrl("/"));
+        navegador.perform(post("/painel/alertas/0/aprovar").with(csrf())).andExpect(redirectedUrl("/"));
     }
 
     @Test
@@ -73,7 +80,8 @@ class PainelControllerTests {
 
     private Comportamento salvarAlerta(String destino) {
         return repositorio.saveAndFlush(new Comportamento(
-                new NomeDeBiblioteca("teste-painel", "1.0"), "CONEXAO", destino, Situacao.ALERTA));
+                new NomeDeBiblioteca("teste-painel", "1.0"),
+                new Evento("teste-painel-1.0.jar", "CONEXAO", destino, "loja-1.0.jar"), Situacao.ALERTA));
     }
 
     private String enderecoDeAprovar(Comportamento alerta) {

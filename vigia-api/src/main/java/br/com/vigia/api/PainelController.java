@@ -30,11 +30,16 @@ public class PainelController {
         return "painel";
     }
 
+    @GetMapping("/entrar")
+    public String entrar() {
+        return "entrar";
+    }
+
     @PostMapping("/painel/alertas/{id}/aprovar")
     public String aprovar(@PathVariable("id") Long id, RedirectAttributes aviso) {
         String mensagem = analisador.aprovar(id)
-                .map(c -> c.getBiblioteca() + " " + c.getVersao() + " em " + c.getDestino()
-                        + " agora é considerado normal.")
+                .map(c -> "Aprovado: " + c.getBiblioteca() + " " + c.getVersao() + " " + c.descreverAcao() + " " + c.getDestino()
+                        + ".")
                 .orElse("Esse alerta não existe mais.");
         aviso.addFlashAttribute("mensagem", mensagem);
         return "redirect:/";

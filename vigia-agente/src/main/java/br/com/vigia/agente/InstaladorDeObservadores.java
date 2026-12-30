@@ -10,21 +10,24 @@ import java.net.SocketAddress;
 import net.bytebuddy.agent.builder.AgentBuilder;
 import net.bytebuddy.asm.Advice;
 
-public class InstaladorDeRede {
+public class InstaladorDeObservadores {
 
     public static void instalar(Instrumentation instrumentacao) {
         new AgentBuilder.Default()
                 .disableClassFormatChanges()
                 .with(AgentBuilder.RedefinitionStrategy.RETRANSFORMATION)
+                // Sem repetir a varredura, classes carregadas durante a instalacao escapam (ex.: Socket)
                 .with(AgentBuilder.RedefinitionStrategy.DiscoveryStrategy.Reiterating.INSTANCE)
                 .with(AgentBuilder.Listener.StreamWriting.toSystemError().withErrorsOnly())
                 .ignore(none())
-                .type(named("java.net.Socket")
-                        .or(named("sun.nio.ch.SocketChannelImpl")))
+                .type(named("java.net.Socket").or(named("sun.nio.ch.SocketChannelImpl")))
                 .transform((builder, tipo, loader, modulo, dominio) -> builder
                         .visit(Advice.to(ConexaoAdvice.class)
-                                .on(named("connect")
-                                        .and(takesArgument(0, SocketAddress.class)))))
+                                .on(named("connect").and(takesArgument(0, SocketAddress.class)))))
+                .type(named("java.lang.ProcessImpl"))
+                .transform((builder, tipo, loader, modulo, dominio) -> builder
+                        .visit(Advice.to(ComandoAdvice.class)
+                                .on(named("start").and(takesArgument(0, String[].class)))))
                 .installOn(instrumentacao);
     }
 }

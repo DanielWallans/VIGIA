@@ -74,3 +74,19 @@ td:first-child { white-space: nowrap; }
 .situacao.suspeita { color: var(--alerta); font-weight: 600; }
 
 footer { margin-top: 2.25rem; }
+
+.sair { float: right; }
+.erro { border-color: var(--alerta); color: var(--alerta); }
+
+.entrada { max-width: 24rem; padding-top: 12vh; }
+.entrada form { display: grid; gap: .4rem; margin-top: 1.5rem; }
+.entrada input {
+    margin-bottom: .75rem;
+    padding: .6rem .75rem;
+    border: 1px solid var(--suave);
+    border-radius: 6px;
+    background: var(--caixa);
+    color: var(--texto);
+    font: inherit;
+}
+.entrada input:focus-visible { outline: 3px solid var(--verde); outline-offset: 1px; }

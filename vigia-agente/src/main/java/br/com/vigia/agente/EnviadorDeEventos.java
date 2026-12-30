@@ -10,37 +10,44 @@ import java.util.concurrent.BlockingQueue;
 
 public class EnviadorDeEventos {
 
+    private static final int INTERVALO_ENTRE_TENTATIVAS = 5000;
+
     private static final BlockingQueue<String> FILA = new ArrayBlockingQueue<>(1000);
 
     private static volatile Thread threadDeEnvio;
 
-    public static void iniciar(String urlDaApi) {
-        Thread thread = new Thread(() -> enviarSempre(urlDaApi), "vigia-enviador");
+    private static String ultimoAviso = "";
+
+    public static void iniciar(String urlDaApi, String token) {
+        Thread thread = new Thread(() -> enviarSempre(urlDaApi, token), "vigia-enviador");
         thread.setDaemon(true);
         threadDeEnvio = thread;
         thread.start();
     }
 
-    public static void enfileirar(String biblioteca, String acao, String destino) {
-        if (threadDeEnvio == null) {
-            return;
+    public static void enfileirar(String biblioteca, String acao, String destino, String chamadoPor) {
+        if (threadDeEnvio != null) {
+            FILA.offer(montarJson(biblioteca, acao, destino, chamadoPor));
         }
-        String json = """
-                {"biblioteca":"%s","acao":"%s","destino":"%s"}
-                """.formatted(escapar(biblioteca), escapar(acao), escapar(destino));
-        FILA.offer(json);
     }
 
     public static boolean ehThreadDeEnvio() {
         return Thread.currentThread() == threadDeEnvio;
     }
 
-    private static void enviarSempre(String urlDaApi) {
+    static String montarJson(String biblioteca, String acao, String destino, String chamadoPor) {
+        return "{\"biblioteca\":\"" + escapar(biblioteca)
+                + "\",\"acao\":\"" + escapar(acao)
+                + "\",\"destino\":\"" + escapar(destino)
+                + "\",\"chamadoPor\":\"" + escapar(chamadoPor) + "\"}";
+    }
+
+    private static void enviarSempre(String urlDaApi, String token) {
         try {
             while (true) {
                 String json = FILA.take();
-                while (!enviar(urlDaApi, json)) {
-                    Thread.sleep(5000);
+                while (!enviar(urlDaApi, token, json)) {
+                    Thread.sleep(INTERVALO_ENTRE_TENTATIVAS);
                 }
             }
         } catch (InterruptedException e) {
@@ -48,30 +55,66 @@ public class EnviadorDeEventos {
         }
     }
 
-    private static boolean enviar(String urlDaApi, String json) {
+    /** Devolve false quando vale a pena tentar o mesmo evento de novo. */
+    private static boolean enviar(String urlDaApi, String token, String json) {
         try {
-            HttpURLConnection conexao =
-                    (HttpURLConnection) URI.create(urlDaApi).toURL().openConnection();
-            conexao.setRequestMethod("POST");
-            conexao.setRequestProperty("Content-Type", "application/json");
-            conexao.setConnectTimeout(3000);
-            conexao.setReadTimeout(3000);
-            conexao.setDoOutput(true);
+            int status = postar(urlDaApi, token, json);
+            if (status == 201) {
+                ultimoAviso = "";
+                return true;
+            }
+            if (status == 400) {
+                avisar("A API recusou um evento invalido, que foi descartado");
+                return true;
+            }
+            avisar(status == 401
+                    ? "A API recusou o agente. Confira a variavel VIGIA_TOKEN"
+                    : "A API respondeu com o codigo " + status + ". Tentando de novo");
+        } catch (IOException | IllegalArgumentException e) {
+            avisar("Sem acesso a API, tentando de novo: " + e.getMessage());
+        }
+        return false;
+    }
 
+    private static int postar(String urlDaApi, String token, String json) throws IOException {
+        HttpURLConnection conexao =
+                (HttpURLConnection) URI.create(urlDaApi).toURL().openConnection();
+        conexao.setInstanceFollowRedirects(false);
+        conexao.setRequestMethod("POST");
+        conexao.setRequestProperty("Content-Type", "application/json");
+        if (token != null && !token.isBlank()) {
+            conexao.setRequestProperty("X-Vigia-Token", token);
+        }
+        conexao.setConnectTimeout(3000);
+        conexao.setReadTimeout(3000);
+        conexao.setDoOutput(true);
+        try {
             try (OutputStream corpo = conexao.getOutputStream()) {
                 corpo.write(json.getBytes(StandardCharsets.UTF_8));
             }
-
-            int status = conexao.getResponseCode();
+            return conexao.getResponseCode();
+        } finally {
             conexao.disconnect();
-            return status == 201;
-        } catch (IOException e) {
-            System.err.println("[VIGIA] API indisponivel, tentando de novo: " + e.getMessage());
-            return false;
+        }
+    }
+
+    /** Mostra cada aviso uma vez so, para nao encher o terminal do sistema observado. */
+    private static void avisar(String aviso) {
+        if (!aviso.equals(ultimoAviso)) {
+            System.err.println("[VIGIA] " + aviso);
+            ultimoAviso = aviso;
         }
     }
 
     private static String escapar(String texto) {
-        return texto.replace("\\", "\\\\").replace("\"", "\\\"");
+        StringBuilder limpo = new StringBuilder();
+        for (char letra : texto.toCharArray()) {
+            if (letra == '"' || letra == '\\') {
+                limpo.append('\\').append(letra);
+            } else {
+                limpo.append(Character.isISOControl(letra) ? ' ' : letra);
+            }
+        }
+        return limpo.toString();
     }
 }

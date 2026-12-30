@@ -5,7 +5,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
 /** Um comportamento pronto para aparecer na tela, com a data ja formatada. */
-public record ItemDoPainel(Long id, String biblioteca, String versao, String acao, String destino,
+public record ItemDoPainel(Long id, String biblioteca, String versao, String acao, String destino, String chamadoPor,
                            boolean alerta, long vezes, String primeiraVez, String ultimaVez) {
 
     private static final DateTimeFormatter FORMATO =
@@ -16,16 +16,13 @@ public record ItemDoPainel(Long id, String biblioteca, String versao, String aca
                 comportamento.getId(),
                 comportamento.getBiblioteca(),
                 comportamento.getVersao(),
-                descrever(comportamento.getAcao()),
+                comportamento.descreverAcao(),
                 comportamento.getDestino(),
+                comportamento.getChamadoPor(),
                 comportamento.getSituacao() == Situacao.ALERTA,
                 comportamento.getVezes(),
                 formatar(comportamento.getPrimeiraVez()),
                 formatar(comportamento.getUltimaVez()));
-    }
-
-    private static String descrever(String acao) {
-        return acao.equals("CONEXAO") ? "conectou em" : acao;
     }
 
     private static String formatar(Instant momento) {

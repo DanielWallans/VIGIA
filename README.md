@@ -1,36 +1,35 @@
 # Vigia
 
-Descubra qual biblioteca do seu sistema Java está acessando a rede e receba um alerta quando uma delas fizer algo novo.
+Quantas bibliotecas de terceiros rodam dentro do seu sistema Java? E o que cada uma delas anda fazendo?
+
+O Vigia responde a segunda pergunta. Ele roda junto com o seu sistema, descobre qual biblioteca abriu cada conexão ou executou cada comando e avisa quando uma delas faz algo que nunca tinha feito.
 
 ```
-ALERTA: spring-web 7.2.0 fez algo novo: CONEXAO em site-estranho.test:443
+ALERTA: lib-pdf 2.2 fez algo novo: conectou em coleta-estranha.test:443
 ```
 
-## O problema
+## Por que isso existe
 
-Um projeto Java usa dezenas de bibliotecas de terceiros, e todas têm o mesmo poder que o seu código. Se uma atualização trouxer código malicioso, ela pode enviar dados para fora sem ninguém perceber.
+Quando você adiciona uma biblioteca ao projeto, ela ganha o mesmo poder que o seu código. Uma biblioteca de PDF pode abrir conexões e executar programas, mesmo que só devesse gerar PDFs. Se uma atualização vier com código malicioso, é fácil não perceber.
 
-O Vigia observa o sistema em execução, aprende o que é normal para cada biblioteca e avisa quando o comportamento muda. Não é preciso alterar o código do sistema observado.
+As ferramentas mais comuns procuram vulnerabilidades já conhecidas. O Vigia olha para outro lado: o comportamento. Se a versão 2.1 nunca acessou a internet e a 2.2 começou a acessar, você fica sabendo.
 
 ## Como funciona
 
-| Parte | O que faz |
-|---|---|
-| `vigia-agente` | Java Agent que roda junto com o sistema, detecta as conexões e descobre de qual JAR elas vieram |
-| `vigia-api` | API em Spring Boot que guarda os eventos no PostgreSQL e gera os alertas |
+São duas partes:
 
-A API trabalha em dois modos:
+- **vigia-agente**: um Java Agent que observa o sistema. Você não muda nada no seu código.
+- **vigia-api**: recebe os eventos, guarda no PostgreSQL, gera os alertas e mostra tudo em um painel.
 
-- **Aprendendo** (padrão): tudo o que acontece é memorizado como normal.
-- **Vigiando**: qualquer comportamento novo vira um alerta, até ser aprovado. Uma versão nova que faz o mesmo que a anterior não gera alerta.
+No começo, a API fica no modo **aprendendo** e anota o que é normal. Depois, você troca para o modo **vigiando**, e qualquer novidade vira um alerta até alguém aprovar. Uma versão nova que faz o mesmo que a anterior não gera alerta.
 
 ## Como rodar
 
-Você precisa de JDK 21 ou superior, Maven e PostgreSQL.
+Você precisa do JDK 21 ou mais novo, do Maven e do PostgreSQL.
 
 ### 1. Crie o banco
 
-Execute um comando por vez:
+Rode um comando de cada vez:
 
 ```sql
 CREATE USER vigia WITH PASSWORD 'sua-senha';
@@ -40,72 +39,80 @@ CREATE USER vigia WITH PASSWORD 'sua-senha';
 CREATE DATABASE vigia OWNER vigia;
 ```
 
-Guarde a senha na variável de ambiente `VIGIA_DB_SENHA`. As tabelas são criadas automaticamente.
+As tabelas são criadas sozinhas.
 
-### 2. Compile
+### 2. Configure as variáveis de ambiente
 
-Os testes da API usam o banco, então ele precisa estar ligado.
+| Variável | Para que serve | Obrigatória? |
+|---|---|---|
+| `VIGIA_DB_SENHA` | Senha do usuário `vigia` no banco | Sim |
+| `SPRING_SECURITY_USER_PASSWORD` | Senha do painel, para o usuário `admin` | Não. Sem ela, a API mostra uma senha temporária no terminal cada vez que sobe |
+| `VIGIA_TOKEN` | Chave que o agente envia para a API. Use o mesmo valor nos dois lados | Só se o agente estiver em outro computador |
+
+### 3. Compile
+
+O banco precisa estar ligado, porque os testes da API usam ele.
 
 ```
 mvn -f vigia-agente/pom.xml clean package
 mvn -f vigia-api/pom.xml clean package
 ```
 
-### 3. Suba a API
+### 4. Suba a API
 
 ```
 java -jar vigia-api/target/vigia-api-0.0.1-SNAPSHOT.jar
 ```
 
-### 4. Rode o seu sistema com o agente
+### 5. Rode o seu sistema com o agente
 
 ```
 java "-javaagent:vigia-agente/target/vigia-agente.jar=http://localhost:8080/eventos" -jar seu-sistema.jar
 ```
 
-Sem o endereço depois do `=`, o agente apenas mostra as conexões no terminal.
+Se o seu sistema também usa a porta 8080, suba a API com `--server.port=8090` e ajuste o endereço acima. Se quiser só ver o resultado no terminal, tire o `=` e o endereço: o agente funciona sem a API.
 
-Se o seu sistema também usa a porta 8080, suba a API em outra com `--server.port=8090` e ajuste o endereço do agente.
+### 6. Comece a vigiar
 
-### 5. Comece a vigiar
-
-Depois de usar o sistema por um tempo no modo de aprendizado, reinicie a API assim:
+Use o sistema normalmente por um tempo, passando pelas partes que fazem integrações. Depois, reinicie a API assim:
 
 ```
 java -jar vigia-api/target/vigia-api-0.0.1-SNAPSHOT.jar --vigia.aprendendo=false
 ```
 
-### 6. Acompanhe pelo painel
+O painel fica em `http://localhost:8080`.
 
-Abra `http://localhost:8080` no navegador para ver o modo atual, aprovar alertas e consultar o que cada biblioteca costuma fazer.
+## API
 
-## Endereços da API
+Além do painel, dá para consultar os dados em JSON com o mesmo usuário e senha:
 
-| Método | Caminho | Descrição |
-|---|---|---|
-| `GET` | `/` | Painel no navegador |
-| `GET` | `/alertas` | Alertas pendentes |
-| `POST` | `/alertas/{id}/aprovar` | Marca um alerta como comportamento normal |
-| `GET` | `/comportamentos` | O que cada biblioteca costuma fazer |
-| `GET` | `/eventos` | Histórico completo |
-| `POST` | `/eventos` | Usado pelo agente para enviar eventos |
-| `GET` | `/teste-conexao` | Faz uma conexão com `example.com`, para testar o agente |
+| Caminho | O que devolve |
+|---|---|
+| `GET /alertas` | Alertas esperando aprovação |
+| `GET /comportamentos` | O que cada biblioteca costuma fazer |
+| `GET /eventos` | Histórico completo |
 
-## Limitações
+```
+curl -u admin http://localhost:8080/alertas
+```
 
-O projeto está em desenvolvimento e ainda não deve ser usado em produção.
+## O que ele ainda não faz
 
-- A API não tem login: quem tiver acesso a ela pode aprovar alertas.
-- O agente detecta e avisa, mas não bloqueia conexões.
-- Só conexões TCP feitas por `Socket` e `SocketChannel` são detectadas. Código nativo passa despercebido.
-- A conexão é atribuída ao JAR mais próximo na pilha de chamadas. Se uma biblioteca usar o Spring para se conectar, aparecerá o Spring.
-- O que acontecer durante o aprendizado é considerado normal, mesmo que seja malicioso.
+É melhor saber antes de usar:
 
-## Próximos passos
+- Ele avisa, mas **não bloqueia** nada.
+- Só enxerga conexões TCP feitas por `Socket` e `SocketChannel` e comandos iniciados pelo Java. Código nativo passa despercebido, e leitura de arquivos não é observada.
+- Um código malicioso feito para enganar o agente pode conseguir, já que os dois rodam no mesmo processo. Use como uma camada a mais, não como a única.
+- O que acontecer durante o aprendizado é considerado normal, mesmo que seja ruim.
+- O login não limita tentativas, e a API usa HTTP. Para expor fora da sua máquina, coloque atrás de um proxy com HTTPS.
 
-- [ ] Login na API
-- [ ] Mostrar a cadeia de bibliotecas de cada conexão
-- [ ] Detectar leitura de arquivos e execução de comandos
+## Quer ajudar?
+
+Sugestões, problemas e pull requests são bem-vindos. Algumas ideias para continuar:
+
+- observar leitura de arquivos sem gerar barulho demais
+- enviar alertas por e-mail ou webhook
+- trocar o modo pelo painel, sem reiniciar a API
 
 ## Licença
 

@@ -8,6 +8,6 @@ public class ConexaoAdvice {
 
     @Advice.OnMethodEnter(suppress = Throwable.class)
     public static void aoConectar(@Advice.Argument(0) SocketAddress destino) {
-        RegistroDeConexoes.registrar(destino);
+        RegistroDeAcoes.registrarConexao(destino);
     }
 }

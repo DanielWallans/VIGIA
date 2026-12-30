@@ -68,6 +68,6 @@ class AnalisadorDeComportamentoTests {
     }
 
     private Evento conexao(String biblioteca, String destino) {
-        return new Evento(biblioteca, "CONEXAO", destino);
+        return new Evento(biblioteca, "CONEXAO", destino, "");
     }
 }
