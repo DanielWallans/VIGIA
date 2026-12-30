@@ -1,3 +1,5 @@
+import { temMovimento } from './movimento.js';
+
 const INTERVALO = 10_000;
 
 const canvas = document.querySelector('.lente');
@@ -86,7 +88,7 @@ async function atualizar(resposta) {
         lerPagina();
         if (foco) document.getElementById(foco)?.focus({ preventScroll: true });
     };
-    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (document.startViewTransition && temMovimento()) {
         await document.startViewTransition(trocar).updateCallbackDone;
     } else {
         trocar();

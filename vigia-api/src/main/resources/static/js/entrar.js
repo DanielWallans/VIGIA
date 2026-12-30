@@ -1,3 +1,5 @@
+import './movimento.js';
+
 const senha = document.getElementById('password');
 
 try {

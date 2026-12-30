@@ -99,6 +99,8 @@ No centro do painel há uma lente feita de lâminas, como o diafragma de uma câ
 
 Alertas novos aparecem sozinhos, sem recarregar a página. Se o navegador não tiver WebGL, o painel funciona sem a cena 3D.
 
+A lente começa parada se o seu sistema estiver com as animações desligadas. O botão "Ligar movimento", no topo, muda isso.
+
 O painel usa [three.js](https://threejs.org) (MIT) e as fontes Funnel Display e Funnel Sans (SIL OFL 1.1), que já vêm no projeto.
 
 ## API

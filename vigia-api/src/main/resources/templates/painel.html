@@ -17,7 +17,10 @@
     <h1>Vigia</h1>
     <p th:if="${aprendendo}">Aprendendo: tudo que acontece agora vira normal</p>
     <p th:unless="${aprendendo}">Vigiando: qualquer novidade vira alerta</p>
-    <form method="post" th:action="@{/sair}"><button type="submit" class="simples">Sair</button></form>
+    <div class="acoes">
+        <button type="button" class="simples movimento" hidden>Pausar movimento</button>
+        <form method="post" th:action="@{/sair}"><button type="submit" class="simples">Sair</button></form>
+    </div>
 </header>
 
 <main tabindex="-1">

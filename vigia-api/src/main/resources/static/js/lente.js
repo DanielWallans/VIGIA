@@ -1,10 +1,10 @@
 import * as THREE from './three/three.module.js';
+import { aoMudarMovimento, temMovimento } from './movimento.js';
 
 const VOLTA = Math.PI * 2;
 const LAMINAS = 96;
 const RAIO = 1.55;
 const COMPRIMENTO = 1;
-const PARADO = matchMedia('(prefers-reduced-motion: reduce)');
 const ESCURO = matchMedia('(prefers-color-scheme: dark)');
 
 /**
@@ -43,7 +43,7 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
     let escolhido = null;
     let fechada = false;
     let visivel = null;
-    let abertura = PARADO.matches ? 1 : 0;
+    let abertura = temMovimento() ? 0 : 1;
     let giro = 0;
     let anterior = performance.now();
     const ponteiro = { x: 0, y: 0 };
@@ -100,7 +100,7 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
     }
 
     function mover(agora) {
-        const parado = PARADO.matches;
+        const parado = !temMovimento();
         const passo = Math.min((agora - anterior) / 1000, 0.05);
         const suave = velocidade => parado ? 1 : 1 - Math.exp(-passo * velocidade);
         const tempo = parado ? 0 : agora / 1000;
@@ -113,11 +113,11 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
             const alvo = Math.PI - (escolhido + 0.5) / setores.length * VOLTA;
             giro += Math.atan2(Math.sin(alvo - giro), Math.cos(alvo - giro)) * suave(3);
         } else if (!parado) {
-            giro += passo * 0.06;
+            giro += passo * 0.12;
         }
         anel.rotation.z = giro;
-        suporte.rotation.x += (-0.5 + ponteiro.y * 0.16 - suporte.rotation.x) * suave(3);
-        suporte.rotation.y += (0.42 + ponteiro.x * 0.22 - suporte.rotation.y) * suave(3);
+        suporte.rotation.x += (-0.5 + Math.sin(tempo * 0.5) * 0.09 + ponteiro.y * 0.16 - suporte.rotation.x) * suave(3);
+        suporte.rotation.y += (0.42 + Math.sin(tempo * 0.37) * 0.12 + ponteiro.x * 0.22 - suporte.rotation.y) * suave(3);
 
         laminas.forEach((lamina, i) => {
             const angulo = i / laminas.length * VOLTA;
@@ -125,14 +125,14 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
             let saida = 0;
             let torcao = 0.5;
             if (aprendendo) {
-                const onda = Math.sin(angulo * 3 + tempo * 0.7) * Math.sin(angulo * 2 - tempo * 0.45);
-                torcao += onda * 0.5;
-                saida += onda * 0.1;
+                const onda = Math.sin(angulo * 3 + tempo * 1.2) * Math.sin(angulo * 2 - tempo * 0.8);
+                torcao += onda * 0.65;
+                saida += onda * 0.16;
             } else if (!parado) {
-                const distancia = Math.atan2(Math.sin(angulo - tempo * 0.8), Math.cos(angulo - tempo * 0.8));
+                const distancia = Math.atan2(Math.sin(angulo - tempo * 1.1), Math.cos(angulo - tempo * 1.1));
                 const ronda = Math.exp(-distancia * distancia * 9);
-                torcao += ronda * 0.75;
-                saida += ronda * 0.12;
+                torcao += ronda * 0.9;
+                saida += ronda * 0.18;
             }
             if (setor?.alerta) {
                 saida += 0.5 + Math.sin(angulo * 9 + tempo * 1.6) * 0.07;
@@ -162,7 +162,7 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
         if (document.hidden || !malha) return;
         mover(agora);
         render.render(cena, camera);
-        if (!PARADO.matches) pedirQuadro();
+        if (temMovimento()) pedirQuadro();
     }
 
     function pedirQuadro() {
@@ -189,7 +189,7 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
         pedirQuadro();
     });
     ESCURO.addEventListener('change', pintar);
-    PARADO.addEventListener('change', pedirQuadro);
+    aoMudarMovimento(pedirQuadro);
     new ResizeObserver(ajustar).observe(canvas);
 
     suporte.rotation.set(-0.5, 0.42, 0);
