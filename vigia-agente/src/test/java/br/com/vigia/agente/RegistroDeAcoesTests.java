@@ -1,10 +1,14 @@
 package br.com.vigia.agente;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.lang.StackWalker.StackFrame;
 import java.net.URI;
 import java.util.List;
+import java.util.stream.Stream;
 
 import br.com.vigia.agente.RegistroDeAcoes.Passo;
 
@@ -38,5 +42,61 @@ class RegistroDeAcoesTests {
     void mostraOMetodoEmQueALambdaFoiEscrita() {
         assertEquals("loja.Tela.salvar, linha 5", RegistroDeAcoes.descreverCodigo("loja.Tela", "lambda$salvar$3", 5));
         assertEquals("loja.Tela.salvar", RegistroDeAcoes.descreverCodigo("loja.Tela", "salvar", -1));
+    }
+
+    @Test
+    void oNavegadorAbertoPorUmLinkNaoContaComoComando() {
+        StackFrame java = quadro(ProcessBuilder.class, "start");
+        StackFrame link = quadro(java.awt.Desktop.class, "browse");
+        StackFrame sistema = quadro(RegistroDeAcoesTests.class, "enviar");
+
+        assertTrue(RegistroDeAcoes.abreONavegador(Stream.of(java, link, sistema)));
+        assertFalse(RegistroDeAcoes.abreONavegador(Stream.of(java, sistema)));
+        assertFalse(RegistroDeAcoes.abreONavegador(Stream.of(java, sistema, link, sistema)));
+        assertFalse(RegistroDeAcoes.abreONavegador(Stream.of(java, quadro(java.awt.Desktop.class, "open"), sistema)));
+    }
+
+    private static StackFrame quadro(Class<?> classe, String metodo) {
+        return new StackFrame() {
+            @Override
+            public String getClassName() {
+                return classe.getName();
+            }
+
+            @Override
+            public String getMethodName() {
+                return metodo;
+            }
+
+            @Override
+            public Class<?> getDeclaringClass() {
+                return classe;
+            }
+
+            @Override
+            public int getByteCodeIndex() {
+                return 0;
+            }
+
+            @Override
+            public String getFileName() {
+                return null;
+            }
+
+            @Override
+            public int getLineNumber() {
+                return 1;
+            }
+
+            @Override
+            public boolean isNativeMethod() {
+                return false;
+            }
+
+            @Override
+            public StackTraceElement toStackTraceElement() {
+                throw new UnsupportedOperationException();
+            }
+        };
     }
 }
