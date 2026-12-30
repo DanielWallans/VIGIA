@@ -75,10 +75,15 @@ Depois de usar o sistema por um tempo no modo de aprendizado, reinicie a API ass
 java -jar vigia-api/target/vigia-api-0.0.1-SNAPSHOT.jar --vigia.aprendendo=false
 ```
 
+### 6. Acompanhe pelo painel
+
+Abra `http://localhost:8080` no navegador para ver o modo atual, aprovar alertas e consultar o que cada biblioteca costuma fazer.
+
 ## Endereços da API
 
 | Método | Caminho | Descrição |
 |---|---|---|
+| `GET` | `/` | Painel no navegador |
 | `GET` | `/alertas` | Alertas pendentes |
 | `POST` | `/alertas/{id}/aprovar` | Marca um alerta como comportamento normal |
 | `GET` | `/comportamentos` | O que cada biblioteca costuma fazer |
@@ -98,7 +103,6 @@ O projeto está em desenvolvimento e ainda não deve ser usado em produção.
 
 ## Próximos passos
 
-- [ ] Painel com bibliotecas e alertas
 - [ ] Login na API
 - [ ] Mostrar a cadeia de bibliotecas de cada conexão
 - [ ] Detectar leitura de arquivos e execução de comandos

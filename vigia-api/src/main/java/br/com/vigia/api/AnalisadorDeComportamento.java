@@ -23,6 +23,10 @@ public class AnalisadorDeComportamento {
         LOG.info("Modo do Vigia: {}", aprendendo ? "APRENDENDO (nao gera alertas)" : "VIGIANDO");
     }
 
+    public boolean isAprendendo() {
+        return aprendendo;
+    }
+
     @Transactional
     public Comportamento analisar(Evento evento) {
         NomeDeBiblioteca biblioteca = NomeDeBiblioteca.separar(evento.biblioteca());

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="refresh" content="30;url=/">
+    <title th:text="${alertas.isEmpty()} ? 'Vigia' : |(${alertas.size()}) Vigia|">Vigia</title>
+    <link rel="stylesheet" th:href="@{/painel.css}">
+</head>
+<body>
+<header>
+    <h1>Vigia</h1>
+    <p class="modo" th:if="${aprendendo}"><strong>Aprendendo</strong> Tudo que acontece é memorizado como normal. Nenhum alerta novo é gerado.</p>
+    <p class="modo vigiando" th:unless="${aprendendo}"><strong>Vigiando</strong> Qualquer comportamento novo gera um alerta.</p>
+</header>
+
+<main>
+    <p class="mensagem" role="status" th:if="${mensagem}" th:text="${mensagem}"></p>
+
+    <section>
+        <h2>Alertas pendentes <span class="total" th:text="${alertas.size()}">0</span></h2>
+        <p class="vazio" th:if="${alertas.isEmpty()}">Nenhum alerta pendente.</p>
+        <ul class="alertas" th:unless="${alertas.isEmpty()}">
+            <li th:each="alerta : ${alertas}">
+                <div>
+                    <p>
+                        <strong th:text="|${alerta.biblioteca} ${alerta.versao}|">biblioteca 1.0</strong>
+                        <span th:text="${alerta.acao}">conectou em</span>
+                        <code th:text="${alerta.destino}">destino:443</code>
+                    </p>
+                    <p class="detalhe" th:text="|Primeira vez: ${alerta.primeiraVez}. Aconteceu ${alerta.vezes} ${alerta.vezes == 1 ? 'vez' : 'vezes'}.|"></p>
+                </div>
+                <form method="post" th:action="@{/painel/alertas/{id}/aprovar(id=${alerta.id})}">
+                    <button type="submit" th:aria-label="|Aprovar ${alerta.biblioteca} ${alerta.versao} em ${alerta.destino}|">Aprovar</button>
+                </form>
+            </li>
+        </ul>
+        <p class="detalhe" th:unless="${alertas.isEmpty()}">Aprove só depois de confirmar que a biblioteca deveria mesmo fazer isso.</p>
+    </section>
+
+    <section>
+        <h2>Comportamentos <span class="total" th:text="${comportamentos.size()}">0</span></h2>
+        <p class="vazio" th:if="${comportamentos.isEmpty()}">Nada registrado ainda. Rode um sistema com o agente para começar.</p>
+        <div class="rolagem" th:unless="${comportamentos.isEmpty()}">
+            <table>
+                <thead>
+                <tr>
+                    <th scope="col">Biblioteca</th>
+                    <th scope="col">Versão</th>
+                    <th scope="col">O que fez</th>
+                    <th scope="col">Situação</th>
+                    <th scope="col" class="numero">Vezes</th>
+                    <th scope="col">Última vez</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${comportamentos}">
+                    <td th:text="${item.biblioteca}"></td>
+                    <td th:text="${item.versao}"></td>
+                    <td><span th:text="${item.acao}"></span> <code th:text="${item.destino}"></code></td>
+                    <td><span class="situacao" th:classappend="${item.alerta} ? 'suspeita'" th:text="${item.alerta} ? 'Alerta' : 'Normal'"></span></td>
+                    <td class="numero" th:text="${item.vezes}"></td>
+                    <td class="data" th:text="${item.ultimaVez}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<footer>A página se atualiza a cada 30 segundos.</footer>
+</body>
+</html>
