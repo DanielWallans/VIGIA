@@ -147,3 +147,6 @@ summary .situacao { color: var(--suave); }
 }
 [data-movimento="parado"] { scroll-behavior: auto; }
 [data-movimento="parado"] *, [data-movimento="parado"] ::details-content { transition: none; }
+
+[data-abertura] :is(header, main) { transition: opacity 1s var(--saida); }
+[data-abertura="fechada"] :is(header, main) { opacity: 0; pointer-events: none; }

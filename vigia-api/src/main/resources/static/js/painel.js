@@ -1,3 +1,4 @@
+import { revelar } from './introducao.js';
 import { temMovimento } from './movimento.js';
 
 const INTERVALO = 10_000;
@@ -20,7 +21,7 @@ async function ligarLente() {
         lerPagina();
     } catch (erro) {
         console.warn('Cena 3D indisponivel', erro);
-        document.body.classList.add('sem-lente');
+        revelar();
     }
 }
 

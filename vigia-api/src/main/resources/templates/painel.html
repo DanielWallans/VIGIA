@@ -7,6 +7,7 @@
     <link rel="icon" type="image/svg+xml" th:href="@{/vigia.svg}">
     <link rel="stylesheet" th:href="@{/painel.css}">
     <noscript><meta http-equiv="refresh" content="30;url=/"></noscript>
+    <script th:src="@{/js/abertura.js}"></script>
     <script type="module" th:src="@{/js/painel.js}"></script>
 </head>
 <body th:attr="data-modo=${aprendendo} ? 'aprendendo' : 'vigiando'">

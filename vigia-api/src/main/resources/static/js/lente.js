@@ -1,10 +1,12 @@
 import * as THREE from './three/three.module.js';
+import { permitirPular, revelar, temIntroducao } from './introducao.js';
 import { aoMudarMovimento, temMovimento } from './movimento.js';
 
 const VOLTA = Math.PI * 2;
 const LAMINAS = 96;
 const RAIO = 1.55;
 const COMPRIMENTO = 1;
+const INTRODUCAO = 2.6;
 const ESCURO = matchMedia('(prefers-color-scheme: dark)');
 
 /**
@@ -43,7 +45,11 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
     let escolhido = null;
     let fechada = false;
     let visivel = null;
-    let abertura = temMovimento() ? 0 : 1;
+    // Vai de 0 a 1: as laminas nascem no centro da tela e depois a lente vai para o lugar
+    let introducao = temIntroducao() ? 0 : 1;
+    let pressa = 1;
+    let abertura = temMovimento() && introducao === 1 ? 0 : 1;
+    const lugar = { x: 0, escala: 1 };
     let giro = 0;
     let anterior = performance.now();
     const ponteiro = { x: 0, y: 0 };
@@ -94,14 +100,20 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
         camera.updateProjectionMatrix();
         const meiaLargura = camera.position.z * Math.tan(THREE.MathUtils.degToRad(14)) * camera.aspect;
         const aoLado = canvas.dataset.lado === 'direita' && matchMedia('(min-width: 56rem)').matches;
-        suporte.position.x = aoLado ? meiaLargura * 0.53 : 0;
-        suporte.scale.setScalar(Math.min(1, meiaLargura * (aoLado ? 0.47 : 0.9) / 2.4));
+        lugar.x = aoLado ? meiaLargura * 0.53 : 0;
+        lugar.escala = Math.min(1, meiaLargura * (aoLado ? 0.47 : 0.9) / 2.4);
         pedirQuadro();
     }
 
     function mover(agora) {
         const parado = !temMovimento();
-        const passo = Math.min((agora - anterior) / 1000, 0.05);
+        const decorrido = (agora - anterior) / 1000;
+        const passo = Math.min(decorrido, 0.05);
+        if (introducao < 1) {
+            introducao = parado ? 1 : Math.min(1, introducao + Math.min(decorrido, 0.25) * pressa / INTRODUCAO);
+            if (introducao > 0.68) revelar();
+        }
+        const chegada = entre(0.5, 1, introducao);
         const suave = velocidade => parado ? 1 : 1 - Math.exp(-passo * velocidade);
         const tempo = parado ? 0 : agora / 1000;
         anterior = agora;
@@ -116,8 +128,10 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
             giro += passo * 0.12;
         }
         anel.rotation.z = giro;
-        suporte.rotation.x += (-0.5 + Math.sin(tempo * 0.5) * 0.09 + ponteiro.y * 0.16 - suporte.rotation.x) * suave(3);
-        suporte.rotation.y += (0.42 + Math.sin(tempo * 0.37) * 0.12 + ponteiro.x * 0.22 - suporte.rotation.y) * suave(3);
+        suporte.position.x = lugar.x * chegada;
+        suporte.scale.setScalar(lugar.escala * (1 + (1 - chegada) * 0.12));
+        suporte.rotation.x += (-0.5 * chegada + Math.sin(tempo * 0.5) * 0.09 + ponteiro.y * 0.16 - suporte.rotation.x) * suave(3);
+        suporte.rotation.y += (0.42 * chegada + Math.sin(tempo * 0.37) * 0.12 + ponteiro.x * 0.22 - suporte.rotation.y) * suave(3);
 
         laminas.forEach((lamina, i) => {
             const angulo = i / laminas.length * VOLTA;
@@ -144,10 +158,16 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
             lamina.torcao += (torcao - lamina.torcao) * suave(5);
             lamina.cor += ((setor?.alerta ? 1 : 0) - lamina.cor) * suave(4);
 
-            const raio = RAIO - (1 - abertura) * 0.95 + lamina.saida * abertura;
-            matriz.makeRotationZ(angulo + (1 - abertura) * 1.4);
+            // Na introducao, uma lamina de cada vez, como um ponteiro dando a volta
+            const inicio = i / laminas.length * 0.5;
+            const nascida = Math.max(entre(inicio, inicio + 0.2, introducao), 0.001);
+            const fecho = 1 - abertura;
+            const raio = (RAIO - fecho * 0.6 + lamina.saida * (1 - fecho * 0.4)) * nascida;
+            const respiro = fecho * 0.3 * Math.sin(angulo * 4 + tempo * 1.8);
+            matriz.makeRotationZ(angulo + fecho * 1.1 - (1 - nascida) * 0.9);
             matriz.multiply(parte.makeTranslation(raio, 0, 0));
-            matriz.multiply(parte.makeRotationX(lamina.torcao + (1 - abertura) * 0.95));
+            matriz.multiply(parte.makeRotationX(lamina.torcao + fecho * 0.15 + respiro));
+            matriz.multiply(parte.makeScale(nascida, nascida, nascida));
             malha.setMatrixAt(i, matriz);
             malha.setColorAt(i, cores.mistura.copy(cores.normal).lerp(cores.alerta, lamina.cor));
         });
@@ -192,7 +212,8 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
     aoMudarMovimento(pedirQuadro);
     new ResizeObserver(ajustar).observe(canvas);
 
-    suporte.rotation.set(-0.5, 0.42, 0);
+    if (introducao === 1) suporte.rotation.set(-0.5, 0.42, 0);
+    else permitirPular(() => { pressa = 5; });
     definir([]);
     pintar();
     ajustar();
@@ -204,6 +225,11 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
         destacar(indice) { visivel = indice; pedirQuadro(); },
         fechar(valor) { fechada = valor; pedirQuadro(); },
     };
+}
+
+/** Vai de 0 a 1 com suavidade enquanto o valor passa de um ponto ao outro. */
+function entre(inicio, fim, valor) {
+    return THREE.MathUtils.smootherstep(valor, inicio, fim);
 }
 
 /** Placa fina, com cantos redondos e um pouco mais estreita na ponta de dentro. */
