@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 
 public class RegistroDeAcoes {
 
@@ -32,9 +33,22 @@ public class RegistroDeAcoes {
 
     /** Guarda so o nome do programa, porque os argumentos podem conter senhas. */
     public static void registrarComando(String[] comando) {
-        if (comando != null && comando.length > 0) {
+        if (comando != null && comando.length > 0 && !PILHA.walk(RegistroDeAcoes::abreONavegador)) {
             registrar("COMANDO", "executou", comando[0]);
         }
+    }
+
+    /**
+     * O Java inicia o navegador quando alguem abre um link, e o link ja foi registrado. So vale se nao
+     * houver outro codigo no meio: uma biblioteca nao pode esconder um comando dentro da abertura de um link.
+     */
+    static boolean abreONavegador(Stream<StackFrame> quadros) {
+        return quadros.filter(quadro -> ehAberturaDeLink(quadro) || lerQuadro(quadro) != null)
+                .findFirst().filter(RegistroDeAcoes::ehAberturaDeLink).isPresent();
+    }
+
+    private static boolean ehAberturaDeLink(StackFrame quadro) {
+        return quadro.getClassName().equals("java.awt.Desktop") && quadro.getMethodName().equals("browse");
     }
 
     /** Links e arquivos que o sistema manda o computador abrir. */
