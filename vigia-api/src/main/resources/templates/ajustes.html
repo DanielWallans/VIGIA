@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ajustes do projeto</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/vigia.svg}">
+    <link rel="stylesheet" th:href="@{/painel.css}">
+    <script th:src="@{/js/abertura.js}"></script>
+    <script type="module" th:src="@{/js/pagina.js}"></script>
+</head>
+<body>
+<canvas class="lente" data-lado="direita" aria-hidden="true"></canvas>
+
+<header>
+    <div class="marca">
+        <p class="titulo">Vigia</p>
+        <a class="simples" th:href="@{/(projeto=${projeto})}">Voltar ao painel</a>
+    </div>
+    <div class="acoes">
+        <button type="button" class="simples movimento" hidden>Pausar movimento</button>
+        <form method="post" th:action="@{/sair}"><button type="submit" class="simples">Sair</button></form>
+    </div>
+</header>
+
+<main class="pagina">
+    <h1 class="frase" th:text="${projeto}">loja</h1>
+
+    <section>
+        <h2>Renomear</h2>
+        <p class="apoio" th:unless="${semNome}">O histórico e as aprovações continuam. O agente pode seguir mandando o nome antigo: o Vigia entende.</p>
+        <p class="apoio" th:if="${semNome}">Aqui ficam os registros de agentes antigos, que não mandavam o nome do projeto. Se um deles ainda estiver em uso, os próximos registros voltam para sem-nome.</p>
+        <form method="post" th:action="@{/ajustes/renomear}">
+            <p class="erro" role="alert" th:if="${erro}" th:text="${erro}"></p>
+            <input type="hidden" name="projeto" th:value="${projeto}">
+            <label for="nome">Nome novo</label>
+            <input id="nome" name="nome" th:value="${projeto}" maxlength="100" autocomplete="off" autocapitalize="none" required>
+            <button type="submit">Renomear</button>
+        </form>
+    </section>
+
+    <section>
+        <h2>Apagar</h2>
+        <p class="apoio">Apaga todos os registros, alertas e aprovações deste projeto. Não dá para desfazer. O seu sistema não é afetado, e, se ele rodar de novo com o agente, o projeto volta do zero.</p>
+        <details class="confirmar">
+            <summary><span class="simples">Quero apagar</span></summary>
+            <form method="post" th:action="@{/ajustes/apagar}">
+                <input type="hidden" name="projeto" th:value="${projeto}">
+                <button type="submit" th:text="|Apagar ${projeto} para sempre|"></button>
+            </form>
+        </details>
+    </section>
+</main>
+</body>
+</html>

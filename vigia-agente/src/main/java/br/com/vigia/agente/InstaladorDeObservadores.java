@@ -1,8 +1,10 @@
 package br.com.vigia.agente;
 
 import static net.bytebuddy.matcher.ElementMatchers.named;
+import static net.bytebuddy.matcher.ElementMatchers.namedOneOf;
 import static net.bytebuddy.matcher.ElementMatchers.none;
 import static net.bytebuddy.matcher.ElementMatchers.takesArgument;
+import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
 import java.lang.instrument.Instrumentation;
 import java.net.SocketAddress;
@@ -28,6 +30,10 @@ public class InstaladorDeObservadores {
                 .transform((builder, tipo, loader, modulo, dominio) -> builder
                         .visit(Advice.to(ComandoAdvice.class)
                                 .on(named("start").and(takesArgument(0, String[].class)))))
+                .type(named("java.awt.Desktop"))
+                .transform((builder, tipo, loader, modulo, dominio) -> builder
+                        .visit(Advice.to(AberturaAdvice.class)
+                                .on(namedOneOf("browse", "open", "edit", "print", "mail").and(takesArguments(1)))))
                 .installOn(instrumentacao);
     }
 }

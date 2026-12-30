@@ -8,9 +8,9 @@ class EnviadorDeEventosTests {
 
     @Test
     void escapaBarrasAspasEQuebrasDeLinha() {
-        String json = EnviadorDeEventos.montarJson("loja", "lib.jar", "COMANDO", "C:\\a \"b\"\nc", "");
+        String json = EnviadorDeEventos.montarJson("loja", "lib.jar", "COMANDO", "C:\\a \"b\"\nc", "", "loja.App.main, linha 3");
 
         assertEquals("{\"projeto\":\"loja\",\"biblioteca\":\"lib.jar\",\"acao\":\"COMANDO\","
-                + "\"destino\":\"C:\\\\a \\\"b\\\" c\",\"chamadoPor\":\"\"}", json);
+                + "\"destino\":\"C:\\\\a \\\"b\\\" c\",\"chamadoPor\":\"\",\"codigo\":\"loja.App.main, linha 3\"}", json);
     }
 }

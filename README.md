@@ -4,10 +4,11 @@
 
 Quantas bibliotecas de terceiros rodam dentro do seu sistema Java? E o que cada uma delas anda fazendo?
 
-O Vigia responde a segunda pergunta. Ele roda junto com o seu sistema, descobre qual biblioteca abriu cada conexão ou executou cada comando e avisa quando uma delas faz algo que nunca tinha feito.
+O Vigia responde a segunda pergunta. Ele roda junto com o seu sistema, descobre qual biblioteca abriu cada conexão, executou cada comando ou mandou o computador abrir um link ou arquivo, e avisa quando uma delas faz algo que nunca tinha feito. O alerta diz também a linha do código em que isso começou.
 
 ```
 ALERTA em loja: lib-pdf 2.2 fez algo novo: conectou em coleta-estranha.test:443
+Feito em com.loja.Relatorio.gerar, linha 42
 ```
 
 ## Por que isso existe
@@ -89,6 +90,10 @@ java -jar vigia-api.jar
 
 ### 5. Rode o seu sistema com o agente
 
+O jeito mais fácil é clicar em **Ligar um projeto**, no topo do painel. Você digita o nome, e ele entrega a linha pronta para o IntelliJ ou um arquivo `.bat` que abre o seu sistema com o agente.
+
+Se preferir fazer à mão:
+
 ```
 java "-javaagent:vigia-agente.jar=http://localhost:8080/eventos" -jar seu-sistema.jar
 ```
@@ -122,6 +127,10 @@ No centro do painel há uma lente feita de lâminas, como o diafragma de uma câ
 - **O movimento mostra o modo.** Vigiando, uma onda dá a volta na lente, como numa ronda. Aprendendo, as lâminas ondulam.
 - **No login, as lâminas se viram** enquanto a senha é digitada.
 
+Cada item mostra em quantas **execuções** foi visto: o agente avisa uma vez por acesso diferente cada vez que o sistema abre. O que vem do seu próprio código, e não de uma biblioteca, aparece como **Código do projeto** ou com o nome do JAR do sistema.
+
+No fim da lista de bibliotecas, dá para **renomear ou apagar** o projeto. Depois de renomear, o agente pode continuar mandando o nome antigo: os registros vão para o projeto certo, e ele continua vigiado.
+
 Alertas novos aparecem sozinhos, sem recarregar a página. Se o navegador não tiver WebGL, o painel funciona sem a cena 3D.
 
 Ao abrir o site, uma introdução curta monta a lente, uma lâmina de cada vez. Clique ou aperte uma tecla para adiantar.
@@ -132,7 +141,10 @@ O painel usa [three.js](https://threejs.org) (MIT) e as fontes Funnel Display e 
 
 ## Atualizando de uma versão anterior
 
-Troque os dois arquivos JAR. Na primeira vez que subir, a API ajusta o banco sozinha, e o que já estava registrado fica no projeto `sem-nome`. Como os projetos agora são separados, cada um precisa aprender de novo o que é normal.
+Troque os dois arquivos JAR. Na primeira vez que subir, a API ajusta o banco sozinha.
+
+- **Da 0.4.0:** o que aparecia como `classes` passa a se chamar **Código do projeto**, e as aprovações continuam valendo. O agente novo também observa links e arquivos abertos. Se o projeto já está vigiando, o primeiro de cada um vira alerta.
+- **De antes da 0.4.0:** o que já estava registrado fica no projeto `sem-nome`, e cada projeto precisa aprender de novo o que é normal.
 
 ## API
 
@@ -153,7 +165,8 @@ curl -u admin http://localhost:8080/alertas
 É melhor saber antes de usar:
 
 - Ele avisa, mas **não bloqueia** nada.
-- Só enxerga conexões TCP feitas por `Socket` e `SocketChannel` e comandos iniciados pelo Java. Código nativo passa despercebido, e leitura de arquivos não é observada.
+- Só enxerga conexões TCP feitas por `Socket` e `SocketChannel`, comandos iniciados pelo Java e links e arquivos abertos com `java.awt.Desktop`. Código nativo passa despercebido, e leitura de arquivos não é observada.
+- De links e arquivos abertos, guarda só o site (`wa.me`) e o tipo (`.pdf`). O resto do link e o nome do arquivo podem ter dados pessoais, então não saem do seu sistema.
 - Um código malicioso feito para enganar o agente pode conseguir, já que os dois rodam no mesmo processo. Use como uma camada a mais, não como a única.
 - O que acontecer durante o aprendizado é considerado normal, mesmo que seja ruim.
 - O login não limita tentativas, e a API usa HTTP. Para expor fora da sua máquina, coloque atrás de um proxy com HTTPS.

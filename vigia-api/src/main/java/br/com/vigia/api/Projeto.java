@@ -11,6 +11,7 @@ import jakarta.persistence.Table;
 public class Projeto {
 
     public static final String SEM_NOME = "sem-nome";
+    public static final String CODIGO_DO_PROJETO = "Código do projeto";
     public static final int TAMANHO_DO_NOME = 100;
 
     @Id

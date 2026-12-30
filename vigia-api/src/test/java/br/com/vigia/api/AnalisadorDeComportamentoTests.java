@@ -73,7 +73,7 @@ class AnalisadorDeComportamentoTests {
     @Test
     void oNormalDeUmProjetoNaoValeParaOutro() {
         Comportamento suspeito = vigiando.analisar(
-                new Evento("teste-estoque", "teste-lib-1.0.jar", "CONEXAO", "normal.test:443", ""));
+                new Evento("teste-estoque", "teste-lib-1.0.jar", "CONEXAO", "normal.test:443", "", ""));
 
         assertEquals(Situacao.ALERTA, suspeito.getSituacao());
         assertEquals(1, suspeito.getVezes());
@@ -86,15 +86,15 @@ class AnalisadorDeComportamentoTests {
         assertEquals(Situacao.ALERTA,
                 aprendendo.analisar(conexao("teste-outra-1.0.jar", "novo.test:443")).getSituacao());
         assertEquals(Situacao.NORMAL, aprendendo.analisar(
-                new Evento("teste-estoque", "teste-outra-1.0.jar", "CONEXAO", "novo.test:443", "")).getSituacao());
+                new Evento("teste-estoque", "teste-outra-1.0.jar", "CONEXAO", "novo.test:443", "", "")).getSituacao());
     }
 
     @Test
     void agenteAntigoFicaNoProjetoSemNome() {
-        assertEquals("sem-nome", new Evento(null, "a.jar", "CONEXAO", "b:1", "").projeto());
+        assertEquals("sem-nome", new Evento(null, "a.jar", "CONEXAO", "b:1", "", "").projeto());
     }
 
     private Evento conexao(String biblioteca, String destino) {
-        return new Evento("teste-loja", biblioteca, "CONEXAO", destino, "");
+        return new Evento("teste-loja", biblioteca, "CONEXAO", destino, "", "");
     }
 }
