@@ -4,17 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Entrar no Vigia</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/vigia.svg}">
     <link rel="stylesheet" th:href="@{/painel.css}">
 </head>
-<body class="entrada">
+<body class="costado ceu-limpo">
+<div class="escotilha" aria-hidden="true">
+    <div class="paisagem"><svg th:replace="~{pecas :: farol}"></svg><span class="agua"></span></div>
+</div>
 <main>
     <h1>Vigia</h1>
-    <p class="modo">Entre para ver os alertas.</p>
+    <p>Veja o que cada biblioteca do seu sistema anda fazendo.</p>
     <p class="mensagem erro" role="alert" th:if="${param.error}">Usuário ou senha incorretos.</p>
     <p class="mensagem" role="status" th:if="${param.saiu}">Você saiu do painel.</p>
     <form method="post" th:action="@{/entrar}">
         <label for="username">Usuário</label>
-        <input id="username" name="username" autocomplete="username" required autofocus>
+        <input id="username" name="username" autocomplete="username" autocapitalize="none" required autofocus>
         <label for="password">Senha</label>
         <input id="password" name="password" type="password" autocomplete="current-password" required>
         <button type="submit">Entrar</button>

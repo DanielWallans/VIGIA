@@ -3,6 +3,7 @@ package br.com.vigia.api;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 /** Um comportamento pronto para aparecer na tela, com a data ja formatada. */
 public record ItemDoPainel(Long id, String biblioteca, String versao, String acao, String destino, String chamadoPor,
@@ -23,6 +24,10 @@ public record ItemDoPainel(Long id, String biblioteca, String versao, String aca
                 comportamento.getVezes(),
                 formatar(comportamento.getPrimeiraVez()),
                 formatar(comportamento.getUltimaVez()));
+    }
+
+    public List<Bandeira> bandeiras() {
+        return Bandeira.de(biblioteca);
     }
 
     private static String formatar(Instant momento) {

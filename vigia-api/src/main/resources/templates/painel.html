@@ -5,61 +5,91 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="refresh" content="30;url=/">
     <title th:text="${alertas.isEmpty()} ? 'Vigia' : |(${alertas.size()}) Vigia|">Vigia</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/vigia.svg}">
     <link rel="stylesheet" th:href="@{/painel.css}">
 </head>
-<body>
-<header>
-    <form class="sair" method="post" th:action="@{/sair}"><button type="submit">Sair</button></form>
+<body th:classappend="${!alertas.isEmpty()} ? 'ceu-vermelho' : (${aprendendo} ? 'neblina' : 'ceu-limpo')">
+<svg th:replace="~{pecas :: desenhos}"></svg>
+
+<header class="ceu">
     <h1>Vigia</h1>
-    <p class="modo" th:if="${aprendendo}"><strong>Aprendendo</strong> Tudo que acontece é memorizado como normal. Nenhum alerta novo é gerado.</p>
-    <p class="modo vigiando" th:unless="${aprendendo}"><strong>Vigiando</strong> Qualquer comportamento novo gera um alerta.</p>
+    <form method="post" th:action="@{/sair}"><button type="submit" class="discreto">Sair</button></form>
+    <div class="estado">
+        <p class="manchete" th:if="${!alertas.isEmpty()}" th:text="${alertas.size() == 1} ? '1 comportamento fora do normal' : |${alertas.size()} comportamentos fora do normal|"></p>
+        <p class="manchete" th:if="${alertas.isEmpty() and aprendendo}">Aprendendo o que é normal</p>
+        <p class="manchete" th:if="${alertas.isEmpty() and !aprendendo}">Tudo dentro do normal</p>
+        <p th:if="${aprendendo}">Modo aprendendo: tudo que acontece agora é memorizado, e nenhum alerta novo é gerado.</p>
+        <p th:unless="${aprendendo}">Modo vigiando: qualquer comportamento novo gera um alerta.</p>
+        <p class="mensagem" role="status" th:if="${mensagem}" th:text="${mensagem}"></p>
+    </div>
 </header>
 
 <main>
-    <p class="mensagem" role="status" th:if="${mensagem}" th:text="${mensagem}"></p>
-
-    <section>
-        <h2>Alertas pendentes <span class="total" th:text="${alertas.size()}">0</span></h2>
-        <p class="vazio" th:if="${alertas.isEmpty()}">Nenhum alerta pendente.</p>
-        <ul class="alertas" th:unless="${alertas.isEmpty()}">
-            <li th:each="alerta : ${alertas}">
-                <div>
-                    <p>
-                        <strong th:text="|${alerta.biblioteca} ${alerta.versao}|">biblioteca 1.0</strong>
-                        <span th:text="${alerta.acao}">conectou em</span>
-                        <code th:text="${alerta.destino}">destino:443</code>
-                    </p>
-                    <p class="detalhe" th:unless="${#strings.isEmpty(alerta.chamadoPor)}" th:text="|Chamado por: ${alerta.chamadoPor}|"></p>
-                    <p class="detalhe" th:text="|Primeira vez: ${alerta.primeiraVez}. Aconteceu ${alerta.vezes} ${alerta.vezes == 1 ? 'vez' : 'vezes'}.|"></p>
+    <section class="mar" aria-labelledby="titulo-alertas">
+        <h2 id="titulo-alertas" class="so-leitor">Alertas pendentes</h2>
+        <div class="onda" th:if="${alertas.isEmpty()}">
+            <div class="horizonte"><svg th:replace="~{pecas :: farol}"></svg></div>
+            <div class="agua"><p class="fala">Nenhum alerta pendente.</p></div>
+        </div>
+        <ul th:unless="${alertas.isEmpty()}">
+            <li class="onda" th:each="alerta, posicao : ${alertas}">
+                <div class="horizonte">
+                    <span class="em-alto-mar"><span th:replace="~{pecas :: barco(${alerta.biblioteca}, ${alerta.bandeiras()})}"></span></span>
+                    <th:block th:if="${posicao.first}"><svg th:replace="~{pecas :: farol}"></svg></th:block>
                 </div>
-                <form method="post" th:action="@{/painel/alertas/{id}/aprovar(id=${alerta.id})}">
-                    <button type="submit" th:aria-label="|Aprovar ${alerta.biblioteca} ${alerta.versao} ${alerta.acao} ${alerta.destino}|">Aprovar</button>
-                </form>
+                <div class="agua">
+                    <div class="fala">
+                        <p class="feito">
+                            <strong th:text="|${alerta.biblioteca} ${alerta.versao}|">biblioteca 1.0</strong>
+                            <span th:text="${alerta.acao}">conectou em</span>
+                            <strong class="destino" th:text="${alerta.destino}">destino:443</strong>
+                        </p>
+                        <p th:unless="${#strings.isEmpty(alerta.chamadoPor)}" th:text="|Chamado por: ${alerta.chamadoPor}|"></p>
+                        <p th:text="|Primeira vez: ${alerta.primeiraVez}. Aconteceu ${alerta.vezes} ${alerta.vezes == 1 ? 'vez' : 'vezes'}.|"></p>
+                    </div>
+                    <form method="post" th:action="@{/painel/alertas/{id}/aprovar(id=${alerta.id})}">
+                        <button type="submit" th:aria-label="|Aprovar ${alerta.biblioteca} ${alerta.versao} ${alerta.acao} ${alerta.destino}|">Aprovar</button>
+                    </form>
+                </div>
             </li>
         </ul>
-        <p class="detalhe" th:unless="${alertas.isEmpty()}">Aprove só depois de confirmar que a biblioteca deveria mesmo fazer isso.</p>
+        <p class="conselho" th:unless="${alertas.isEmpty()}">Aprove só depois de confirmar que a biblioteca deveria mesmo fazer isso. Aprovada, ela volta para o porto.</p>
     </section>
 
-    <section>
-        <h2>Comportamentos <span class="total" th:text="${comportamentos.size()}">0</span></h2>
-        <p class="vazio" th:if="${comportamentos.isEmpty()}">Nada registrado ainda. Rode um sistema com o agente para começar.</p>
-        <div class="rolagem" th:unless="${comportamentos.isEmpty()}">
+    <section class="porto" aria-labelledby="titulo-porto">
+        <div class="titulo">
+            <h2 id="titulo-porto">No porto</h2>
+            <p>Bibliotecas com comportamento conhecido. Escolha uma para ver o que ela faz.</p>
+        </div>
+        <ul class="frota">
+            <li th:each="barco : ${barcos}" th:if="${barco.noPorto()}">
+                <a th:href="|#barco-${barco.numero}|"><span th:replace="~{pecas :: barco(${barco.nome}, ${barco.bandeiras()})}"></span></a>
+            </li>
+        </ul>
+    </section>
+
+    <section class="diario" aria-labelledby="titulo-diario">
+        <div class="titulo"><h2 id="titulo-diario">Diário de bordo</h2>
+            <p>Tudo o que cada biblioteca já fez.</p></div>
+        <p th:if="${barcos.isEmpty()}">Nada registrado ainda. Rode um sistema com o agente para começar.</p>
+        <div class="rolagem" tabindex="0" role="region" aria-labelledby="titulo-diario" th:unless="${barcos.isEmpty()}">
             <table>
                 <thead>
                 <tr>
-                    <th scope="col">Biblioteca</th>
-                    <th scope="col">Versão</th>
                     <th scope="col">O que fez</th>
+                    <th scope="col">Versão</th>
                     <th scope="col">Situação</th>
                     <th scope="col" class="numero">Vezes</th>
                     <th scope="col">Última vez</th>
                 </tr>
                 </thead>
-                <tbody>
-                <tr th:each="item : ${comportamentos}">
-                    <td th:text="${item.biblioteca}"></td>
+                <tbody th:each="barco : ${barcos}" th:id="|barco-${barco.numero}|">
+                <tr class="nome">
+                    <th scope="rowgroup" colspan="5"><span class="ficha"><th:block th:replace="~{pecas :: bandeiras(${barco.bandeiras()})}"/><span th:text="${barco.nome}"></span></span></th>
+                </tr>
+                <tr th:each="item : ${barco.itens}">
+                    <td><span th:text="${item.acao}"></span> <strong class="destino" th:text="${item.destino}"></strong></td>
                     <td th:text="${item.versao}"></td>
-                    <td><span th:text="${item.acao}"></span> <code th:text="${item.destino}"></code></td>
                     <td><span class="situacao" th:classappend="${item.alerta} ? 'suspeita'" th:text="${item.alerta} ? 'Alerta' : 'Normal'"></span></td>
                     <td class="numero" th:text="${item.vezes}"></td>
                     <td class="data" th:text="${item.ultimaVez}"></td>
@@ -67,8 +97,8 @@
                 </tbody>
             </table>
         </div>
+        <p class="rodape">A página se atualiza a cada 30 segundos.</p>
     </section>
 </main>
-<footer>A página se atualiza a cada 30 segundos.</footer>
 </body>
 </html>

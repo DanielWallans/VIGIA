@@ -25,7 +25,7 @@ No começo, a API fica no modo **aprendendo** e anota o que é normal. Depois, v
 
 ## Como rodar
 
-Você precisa do JDK 21 ou mais novo, do Maven e do PostgreSQL.
+Você precisa do Java 21 ou mais novo e do PostgreSQL.
 
 ### 1. Crie o banco
 
@@ -48,8 +48,13 @@ As tabelas são criadas sozinhas.
 | `VIGIA_DB_SENHA` | Senha do usuário `vigia` no banco | Sim |
 | `SPRING_SECURITY_USER_PASSWORD` | Senha do painel, para o usuário `admin` | Não. Sem ela, a API mostra uma senha temporária no terminal cada vez que sobe |
 | `VIGIA_TOKEN` | Chave que o agente envia para a API. Use o mesmo valor nos dois lados | Só se o agente estiver em outro computador |
+| `VIGIA_DISCORD` | Endereço do webhook de um canal do Discord, para receber os alertas por lá. No Discord: Editar canal, Integrações, Webhooks | Não |
 
-### 3. Compile
+### 3. Pegue os arquivos
+
+Baixe `vigia-agente.jar` e `vigia-api.jar` na [página de versões](https://github.com/DanielWallans/VIGIA/releases/latest).
+
+Se preferir compilar, você também precisa do Maven, e os arquivos ficam na pasta `target` de cada projeto.
 
 O banco precisa estar ligado, porque os testes da API usam ele.
 
@@ -61,13 +66,13 @@ mvn -f vigia-api/pom.xml clean package
 ### 4. Suba a API
 
 ```
-java -jar vigia-api/target/vigia-api-0.0.1-SNAPSHOT.jar
+java -jar vigia-api.jar
 ```
 
 ### 5. Rode o seu sistema com o agente
 
 ```
-java "-javaagent:vigia-agente/target/vigia-agente.jar=http://localhost:8080/eventos" -jar seu-sistema.jar
+java "-javaagent:vigia-agente.jar=http://localhost:8080/eventos" -jar seu-sistema.jar
 ```
 
 Se o seu sistema também usa a porta 8080, suba a API com `--server.port=8090` e ajuste o endereço acima. Se quiser só ver o resultado no terminal, tire o `=` e o endereço: o agente funciona sem a API.
@@ -77,10 +82,22 @@ Se o seu sistema também usa a porta 8080, suba a API com `--server.port=8090` e
 Use o sistema normalmente por um tempo, passando pelas partes que fazem integrações. Depois, reinicie a API assim:
 
 ```
-java -jar vigia-api/target/vigia-api-0.0.1-SNAPSHOT.jar --vigia.aprendendo=false
+java -jar vigia-api.jar --vigia.aprendendo=false
 ```
 
 O painel fica em `http://localhost:8080`.
+
+## O painel
+
+![Painel do Vigia com dois alertas, mostrando as bibliotecas como barcos](docs/painel.png)
+
+Vigia também é o nome da janela redonda dos navios, e o painel segue essa ideia:
+
+- **Cada biblioteca é um barco**, com o nome no casco e duas bandeiras que são sempre as mesmas, em qualquer versão.
+- **O céu mostra a situação.** Neblina: aprendendo. Amarelo: tudo normal. Vermelho: tem alerta.
+- **Quem sai do costume vai para o mar aberto.** Ao aprovar, volta para o porto.
+
+As fontes Saira Stencil One e B612 vêm junto com o projeto, sob a licença SIL OFL 1.1.
 
 ## API
 
@@ -111,7 +128,7 @@ curl -u admin http://localhost:8080/alertas
 Sugestões, problemas e pull requests são bem-vindos. Algumas ideias para continuar:
 
 - observar leitura de arquivos sem gerar barulho demais
-- enviar alertas por e-mail ou webhook
+- enviar alertas por e-mail
 - trocar o modo pelo painel, sem reiniciar a API
 
 ## Licença

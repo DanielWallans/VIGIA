@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<svg th:fragment="desenhos" class="desenhos" aria-hidden="true">
+    <symbol id="metades" viewBox="0 0 36 24"><path class="fundo" d="M0 0h36v24H0z"/><path class="frente" d="M0 0h18v24H0z"/></symbol>
+    <symbol id="faixas" viewBox="0 0 36 24"><path class="fundo" d="M0 0h36v24H0z"/><path class="frente" d="M0 0h36v8H0zM0 16h36v8H0z"/></symbol>
+    <symbol id="cruz" viewBox="0 0 36 24"><path class="fundo" d="M0 0h36v24H0z"/><path class="frente" d="M14 0h8v8h14v8H22v8h-8v-8H0V8h14z"/></symbol>
+    <symbol id="diagonal" viewBox="0 0 36 24"><path class="fundo" d="M0 0h36v24H0z"/><path class="frente" d="M0 0h36L0 24z"/></symbol>
+    <symbol id="moldura" viewBox="0 0 36 24"><path class="frente" d="M0 0h36v24H0z"/><path class="fundo" d="M9 7h18v10H9z"/></symbol>
+    <symbol id="quadrantes" viewBox="0 0 36 24"><path class="fundo" d="M0 0h36v24H0z"/><path class="frente" d="M0 0h18v12H0zM18 12h18v12H18z"/></symbol>
+    <symbol id="disco" viewBox="0 0 36 24"><path class="fundo" d="M0 0h36v24H0z"/><circle class="frente" cx="18" cy="12" r="7.5"/></symbol>
+    <symbol id="losango" viewBox="0 0 36 24"><path class="fundo" d="M0 0h36v24H0z"/><path class="frente" d="M18 1l16 11-16 11L2 12z"/></symbol>
+    <symbol id="listras" viewBox="0 0 36 24"><path class="fundo" d="M0 0h36v24H0z"/><path class="frente" d="M0 0h7v24H0zM14 0h8v24h-8zM29 0h7v24h-7z"/></symbol>
+    <symbol id="canto" viewBox="0 0 36 24"><path class="fundo" d="M0 0h36v24H0z"/><path class="frente" d="M0 0h18L0 12zM36 24H18l18-12z"/></symbol>
+</svg>
+
+<th:block th:fragment="bandeiras(lista)">
+    <svg th:each="bandeira : ${lista}" class="bandeira" th:classappend="${bandeira.cores}" aria-hidden="true"><use th:href="|#${bandeira.desenho}|"/></svg>
+</th:block>
+
+<span th:fragment="barco(nome, lista)" class="barco">
+    <span class="conves" aria-hidden="true">
+        <span class="mastro"><th:block th:replace="~{:: bandeiras(${lista})}"/></span>
+        <span class="cabine"></span>
+    </span>
+    <span class="casco" th:text="${nome}"></span>
+</span>
+
+<svg th:fragment="farol" class="farol" viewBox="0 0 120 260" aria-hidden="true">
+    <path class="facho" d="M52 45L-1500 -120V210L52 57z"/>
+    <path class="tinta" d="M40 34L60 12l20 22zM36 66h48v8H36z"/>
+    <path class="lampada" d="M46 34h28v32H46z"/>
+    <path class="branco" d="M42 74h36l10 150H32z"/>
+    <path class="vermelho" d="M39.700 109h40.600l2.500 38H37.200zM34.600 185h50.800l2.600 39H32z"/>
+    <path class="tinta" d="M54 200q6-9 12 0v24H54zM0 260q8-32 36-36h50q26 6 34 36z"/>
+</svg>
+
+</body>
+</html>

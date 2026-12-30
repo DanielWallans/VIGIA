@@ -21,8 +21,8 @@ class AnalisadorDeComportamentoTests {
 
     @BeforeEach
     void preparar() {
-        aprendendo = new AnalisadorDeComportamento(repositorio, true);
-        vigiando = new AnalisadorDeComportamento(repositorio, false);
+        aprendendo = new AnalisadorDeComportamento(repositorio, aviso -> { }, true);
+        vigiando = new AnalisadorDeComportamento(repositorio, aviso -> { }, false);
         aprendendo.analisar(conexao("teste-lib-1.0.jar", "normal.test:443"));
     }
 
