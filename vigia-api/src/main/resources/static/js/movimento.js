@@ -1,35 +1,33 @@
-// Segue a preferencia do sistema, ate a pessoa escolher pelo botao
-const REDUZIDO = matchMedia('(prefers-reduced-motion: reduce)');
-const CHAVE = 'vigia-movimento';
+// O movimento faz parte do painel e comeca ligado. O botao pausa, e a escolha fica guardada
+const CHAVE = 'vigia-pausado';
 const botao = document.querySelector('.movimento');
 const ouvintes = [];
-let escolha = null;
+let pausado = false;
 
 try {
-    escolha = localStorage.getItem(CHAVE);
+    pausado = localStorage.getItem(CHAVE) === 'sim';
 } catch {
     // Navegador sem armazenamento: vale so para esta visita
 }
 
-export const temMovimento = () => escolha ? escolha === 'ligado' : !REDUZIDO.matches;
+export const temMovimento = () => !pausado;
 
 export const aoMudarMovimento = ouvinte => ouvintes.push(ouvinte);
 
 function aplicar() {
-    document.documentElement.dataset.movimento = temMovimento() ? 'ligado' : 'parado';
-    botao.textContent = temMovimento() ? 'Pausar movimento' : 'Ligar movimento';
+    document.documentElement.dataset.movimento = pausado ? 'parado' : 'ligado';
+    botao.textContent = pausado ? 'Ligar movimento' : 'Pausar movimento';
     botao.hidden = false;
     ouvintes.forEach(ouvinte => ouvinte());
 }
 
 botao.addEventListener('click', () => {
-    escolha = temMovimento() ? 'parado' : 'ligado';
+    pausado = !pausado;
     try {
-        localStorage.setItem(CHAVE, escolha);
+        localStorage.setItem(CHAVE, pausado ? 'sim' : 'nao');
     } catch {
         // Sem armazenamento, a escolha dura ate fechar a pagina
     }
     aplicar();
 });
-REDUZIDO.addEventListener('change', aplicar);
 aplicar();

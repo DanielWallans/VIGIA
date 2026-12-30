@@ -93,7 +93,7 @@ O painel fica em `http://localhost:8080`.
 
 No centro do painel há uma lente feita de lâminas, como o diafragma de uma câmera:
 
-- **Cada biblioteca ocupa um setor da lente.** Passe o mouse para ver qual é e clique para abrir o que ela já fez.
+- **Cada biblioteca ocupa um setor da lente.** As lâminas se levantam sob o mouse; clique para abrir o que aquela biblioteca já fez.
 - **Quem sai do normal se projeta para fora**, em laranja. Ao aprovar, volta para o lugar.
 - **O movimento mostra o modo.** Vigiando, uma onda dá a volta na lente, como numa ronda. Aprendendo, as lâminas ondulam.
 - **No login, a lente se recolhe** enquanto a senha é digitada.
@@ -102,7 +102,7 @@ Alertas novos aparecem sozinhos, sem recarregar a página. Se o navegador não t
 
 Ao abrir o site, uma introdução curta monta a lente, uma lâmina de cada vez. Clique ou aperte uma tecla para adiantar.
 
-A lente começa parada, e sem introdução, se o seu sistema estiver com as animações desligadas. O botão "Ligar movimento", no topo, muda isso.
+O botão "Pausar movimento", no topo, para a cena e a introdução, para quem prefere uma tela quieta.
 
 O painel usa [three.js](https://threejs.org) (MIT) e as fontes Funnel Display e Funnel Sans (SIL OFL 1.1), que já vêm no projeto.
 

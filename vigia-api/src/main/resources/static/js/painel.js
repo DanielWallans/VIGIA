@@ -142,7 +142,6 @@ setInterval(async () => {
 let destacada = null;
 function destacar(indice, evento) {
     destacada = indice;
-    lente?.destacar(indice);
     canvas.style.cursor = indice === null ? '' : 'pointer';
     legenda.hidden = indice === null;
     if (indice !== null) {

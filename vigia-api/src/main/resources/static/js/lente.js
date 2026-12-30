@@ -7,6 +7,8 @@ const LAMINAS = 96;
 const RAIO = 1.55;
 const COMPRIMENTO = 1;
 const INTRODUCAO = 2.6;
+// Quantas laminas de cada lado acompanham a que esta sob o mouse
+const VIZINHAS = 0.9;
 const ESCURO = matchMedia('(prefers-color-scheme: dark)');
 
 /**
@@ -44,7 +46,7 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
     let setores = [];
     let escolhido = null;
     let fechada = false;
-    let visivel = null;
+    let toque = null;
     // Vai de 0 a 1: as laminas nascem no centro da tela e depois a lente vai para o lugar
     let introducao = temIntroducao() ? 0 : 1;
     let pressa = 1;
@@ -57,6 +59,13 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
     const parte = new THREE.Matrix4();
     const mira = new THREE.Raycaster();
 
+    // Um anel liso e invisivel recebe o mouse: as laminas se mexem, e mirar nelas faria o toque tremer
+    // Achatado e um pouco maior que a lente, para as pontas tambem responderem
+    const alcance = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.85, 12, 64));
+    alcance.scale.z = 0.5;
+    alcance.visible = false;
+    anel.add(alcance);
+
     function montar(total) {
         if (malha?.count === total) return;
         if (malha) {
@@ -68,7 +77,7 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
         malha.castShadow = malha.receiveShadow = true;
         malha.frustumCulled = false;
         malha.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 4);
-        laminas = Array.from({ length: total }, () => ({ saida: 0, torcao: 0, cor: 0, setor: -1 }));
+        laminas = Array.from({ length: total }, () => ({ saida: 0, torcao: 0, cor: 0, toque: 0, impulso: 0, setor: -1 }));
         anel.add(malha);
     }
 
@@ -133,8 +142,11 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
         suporte.rotation.x += (-0.5 * chegada + Math.sin(tempo * 0.5) * 0.09 + ponteiro.y * 0.16 - suporte.rotation.x) * suave(3);
         suporte.rotation.y += (0.42 * chegada + Math.sin(tempo * 0.37) * 0.12 + ponteiro.x * 0.22 - suporte.rotation.y) * suave(3);
 
+        anel.updateWorldMatrix(true, true);
+        const tocada = toque && anguloTocado(toque);
         laminas.forEach((lamina, i) => {
             const angulo = i / laminas.length * VOLTA;
+            tocar(lamina, angulo, tocada, passo, parado);
             const setor = setores[lamina.setor];
             let saida = 0;
             let torcao = 0.5;
@@ -152,7 +164,6 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
                 saida += 0.5 + Math.sin(angulo * 9 + tempo * 1.6) * 0.07;
                 torcao -= 0.12;
             }
-            if (lamina.setor === visivel || (lamina.setor === escolhido && escolhido !== null)) saida += 0.14;
 
             lamina.saida += (saida - lamina.saida) * suave(5);
             lamina.torcao += (torcao - lamina.torcao) * suave(5);
@@ -162,17 +173,34 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
             const inicio = i / laminas.length * 0.5;
             const nascida = Math.max(entre(inicio, inicio + 0.2, introducao), 0.001);
             const fecho = 1 - abertura;
-            const raio = (RAIO - fecho * 0.6 + lamina.saida * (1 - fecho * 0.4)) * nascida;
+            const raio = (RAIO - fecho * 0.6 + lamina.saida * (1 - fecho * 0.4) + lamina.toque * 0.42) * nascida;
             const respiro = fecho * 0.3 * Math.sin(angulo * 4 + tempo * 1.8);
             matriz.makeRotationZ(angulo + fecho * 1.1 - (1 - nascida) * 0.9);
             matriz.multiply(parte.makeTranslation(raio, 0, 0));
-            matriz.multiply(parte.makeRotationX(lamina.torcao + fecho * 0.15 + respiro));
+            matriz.multiply(parte.makeRotationX(lamina.torcao + fecho * 0.15 + respiro - lamina.toque * 0.22));
             matriz.multiply(parte.makeScale(nascida, nascida, nascida));
             malha.setMatrixAt(i, matriz);
             malha.setColorAt(i, cores.mistura.copy(cores.normal).lerp(cores.alerta, lamina.cor));
         });
         malha.instanceMatrix.needsUpdate = true;
         malha.instanceColor.needsUpdate = true;
+    }
+
+    /** Mola sem ricochete: sobe macio sob o mouse e desce mais devagar, deixando um rastro. */
+    function tocar(lamina, angulo, tocada, passo, parado) {
+        let alvo = 0;
+        if (tocada !== null) {
+            const distancia = Math.atan2(Math.sin(angulo - tocada), Math.cos(angulo - tocada));
+            const laminasAteAqui = distancia / VOLTA * laminas.length;
+            alvo = Math.exp(-(laminasAteAqui ** 2) / (2 * VIZINHAS ** 2));
+        }
+        if (parado) {
+            lamina.toque = alvo;
+            return;
+        }
+        const rapidez = alvo > lamina.toque ? 9 : 3.2;
+        lamina.impulso += ((alvo - lamina.toque) * rapidez * rapidez - lamina.impulso * 2 * rapidez) * passo;
+        lamina.toque += lamina.impulso * passo;
     }
 
     let quadro = 0;
@@ -189,16 +217,39 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
         quadro ||= requestAnimationFrame(desenhar);
     }
 
+    /** Angulo do anel que esta sob o ponteiro, ou null se ele estiver fora. */
+    function anguloTocado(ponto) {
+        mira.setFromCamera(ponto, camera);
+        const encontro = mira.intersectObject(alcance)[0];
+        if (!encontro) return null;
+        const local = anel.worldToLocal(encontro.point);
+        return Math.atan2(local.y, local.x);
+    }
+
+    function posicaoNaCena(evento) {
+        const area = canvas.getBoundingClientRect();
+        return new THREE.Vector2(
+            (evento.clientX - area.left) / area.width * 2 - 1,
+            1 - (evento.clientY - area.top) / area.height * 2);
+    }
+
     /** Devolve o numero da biblioteca que esta sob o ponteiro, ou null. */
     function apontada(evento) {
-        const area = canvas.getBoundingClientRect();
-        mira.setFromCamera(new THREE.Vector2(
-            (evento.clientX - area.left) / area.width * 2 - 1,
-            1 - (evento.clientY - area.top) / area.height * 2), camera);
-        const toque = malha && mira.intersectObject(malha)[0];
-        const setor = toque ? laminas[toque.instanceId].setor : -1;
+        const angulo = anguloTocado(posicaoNaCena(evento));
+        if (angulo === null) return null;
+        const volta = (angulo / VOLTA + 1) % 1;
+        const setor = laminas[Math.round(volta * laminas.length) % laminas.length].setor;
         return setor < 0 ? null : setor;
     }
+
+    canvas.addEventListener('pointermove', evento => {
+        toque = posicaoNaCena(evento);
+        pedirQuadro();
+    });
+    canvas.addEventListener('pointerleave', () => {
+        toque = null;
+        pedirQuadro();
+    });
 
     addEventListener('pointermove', evento => {
         ponteiro.x = evento.clientX / innerWidth * 2 - 1;
@@ -222,7 +273,6 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
         definir,
         apontada,
         olhar(indice) { escolhido = indice; pedirQuadro(); },
-        destacar(indice) { visivel = indice; pedirQuadro(); },
         fechar(valor) { fechada = valor; pedirQuadro(); },
     };
 }
