@@ -25,7 +25,7 @@ public class PainelController {
         tela.addAttribute("aprendendo", analisador.isAprendendo());
         tela.addAttribute("alertas",
                 converter(repositorio.findBySituacaoOrderByIdDesc(Situacao.ALERTA)));
-        tela.addAttribute("barcos", Barco.agrupar(
+        tela.addAttribute("bibliotecas", BibliotecaNoPainel.agrupar(
                 converter(repositorio.findAllByOrderByBibliotecaAscIdAsc())));
         return "painel";
     }

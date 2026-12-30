@@ -89,15 +89,17 @@ O painel fica em `http://localhost:8080`.
 
 ## O painel
 
-![Painel do Vigia com dois alertas, mostrando as bibliotecas como barcos](docs/painel.png)
+![Painel do Vigia: à esquerda, o alerta com o botão de aprovar; à direita, um anel de lâminas com um setor laranja para fora](docs/painel.png)
 
-Vigia também é o nome da janela redonda dos navios, e o painel segue essa ideia:
+No centro do painel há uma lente feita de lâminas, como o diafragma de uma câmera:
 
-- **Cada biblioteca é um barco**, com o nome no casco e duas bandeiras que são sempre as mesmas, em qualquer versão.
-- **O céu mostra a situação.** Neblina: aprendendo. Amarelo: tudo normal. Vermelho: tem alerta.
-- **Quem sai do costume vai para o mar aberto.** Ao aprovar, volta para o porto.
+- **Cada biblioteca ocupa um setor da lente.** Passe o mouse para ver qual é e clique para abrir o que ela já fez.
+- **Quem sai do normal se projeta para fora**, em laranja. Ao aprovar, volta para o lugar.
+- **O movimento mostra o modo.** Vigiando, uma onda dá a volta na lente, como numa ronda. Aprendendo, as lâminas ondulam.
 
-As fontes Saira Stencil One e B612 vêm junto com o projeto, sob a licença SIL OFL 1.1.
+Alertas novos aparecem sozinhos, sem recarregar a página. Se o navegador não tiver WebGL, o painel funciona sem a cena 3D.
+
+O painel usa [three.js](https://threejs.org) (MIT) e as fontes Funnel Display e Funnel Sans (SIL OFL 1.1), que já vêm no projeto.
 
 ## API
 

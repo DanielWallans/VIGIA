@@ -30,7 +30,7 @@ public class SegurancaConfig {
     SecurityFilterChain seguranca(HttpSecurity http, @Value("${vigia.token}") String token) throws Exception {
         return http
                 .authorizeHttpRequests(regras -> regras
-                        .requestMatchers("/painel.css", "/vigia.svg", "/fontes/**", "/entrar").permitAll()
+                        .requestMatchers("/painel.css", "/vigia.svg", "/fontes/**", "/js/**", "/entrar").permitAll()
                         .requestMatchers(ENVIO_DO_AGENTE).access((usuario, contexto) ->
                                 new AuthorizationDecision(agentePodeEnviar(contexto.getRequest(), token)))
                         .anyRequest().authenticated())

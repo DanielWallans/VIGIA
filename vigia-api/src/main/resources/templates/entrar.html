@@ -6,17 +6,16 @@
     <title>Entrar no Vigia</title>
     <link rel="icon" type="image/svg+xml" th:href="@{/vigia.svg}">
     <link rel="stylesheet" th:href="@{/painel.css}">
+    <script type="module" th:src="@{/js/entrar.js}"></script>
 </head>
-<body class="costado ceu-limpo">
-<div class="escotilha" aria-hidden="true">
-    <div class="paisagem"><svg th:replace="~{pecas :: farol}"></svg><span class="agua"></span></div>
-</div>
+<body class="entrada">
+<canvas class="lente" data-lado="direita" aria-hidden="true"></canvas>
 <main>
     <h1>Vigia</h1>
-    <p>Veja o que cada biblioteca do seu sistema anda fazendo.</p>
-    <p class="mensagem erro" role="alert" th:if="${param.error}">Usuário ou senha incorretos.</p>
-    <p class="mensagem" role="status" th:if="${param.saiu}">Você saiu do painel.</p>
+    <p class="apoio">Veja o que cada biblioteca do seu sistema anda fazendo.</p>
     <form method="post" th:action="@{/entrar}">
+        <p class="erro" role="alert" th:if="${param.error}">Usuário ou senha incorretos.</p>
+        <p role="status" th:if="${param.saiu}">Você saiu do painel.</p>
         <label for="username">Usuário</label>
         <input id="username" name="username" autocomplete="username" autocapitalize="none" required autofocus>
         <label for="password">Senha</label>
