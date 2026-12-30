@@ -16,7 +16,7 @@ public class ComportamentoController {
 
     @GetMapping("/comportamentos")
     public List<Comportamento> listar() {
-        return repositorio.findAllByOrderByBibliotecaAscIdAsc();
+        return repositorio.findAllByOrderByProjetoAscBibliotecaAscIdAsc();
     }
 
     @GetMapping("/alertas")

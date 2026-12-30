@@ -5,14 +5,15 @@ import java.lang.instrument.Instrumentation;
 public class AgentePrincipal {
 
     public static void premain(String argumentos, Instrumentation instrumentacao) {
-        System.out.println("[VIGIA] Agente iniciado");
+        String projeto = NomeDoProjeto.descobrir(System.getProperties());
+        System.out.println("[VIGIA] Agente iniciado no projeto " + projeto);
 
         RegistroDeBibliotecas registro = new RegistroDeBibliotecas();
         instrumentacao.addTransformer(new ObservadorDeClasses(registro));
         InstaladorDeObservadores.instalar(instrumentacao);
 
         if (argumentos != null && !argumentos.isBlank()) {
-            EnviadorDeEventos.iniciar(argumentos.trim(), System.getenv("VIGIA_TOKEN"));
+            EnviadorDeEventos.iniciar(argumentos.trim(), System.getenv("VIGIA_TOKEN"), projeto);
         }
 
         Runtime.getRuntime().addShutdownHook(new Thread(registro::imprimir));

@@ -7,7 +7,7 @@ Quantas bibliotecas de terceiros rodam dentro do seu sistema Java? E o que cada 
 O Vigia responde a segunda pergunta. Ele roda junto com o seu sistema, descobre qual biblioteca abriu cada conexão ou executou cada comando e avisa quando uma delas faz algo que nunca tinha feito.
 
 ```
-ALERTA: lib-pdf 2.2 fez algo novo: conectou em coleta-estranha.test:443
+ALERTA em loja: lib-pdf 2.2 fez algo novo: conectou em coleta-estranha.test:443
 ```
 
 ## Por que isso existe
@@ -23,11 +23,27 @@ São duas partes:
 - **vigia-agente**: um Java Agent que observa o sistema. Você não muda nada no seu código.
 - **vigia-api**: recebe os eventos, guarda no PostgreSQL, gera os alertas e mostra tudo em um painel.
 
-No começo, a API fica no modo **aprendendo** e anota o que é normal. Depois, você troca para o modo **vigiando**, e qualquer novidade vira um alerta até alguém aprovar. Uma versão nova que faz o mesmo que a anterior não gera alerta.
+Cada projeto fica separado: o que é normal em um não vale para o outro. No começo, o projeto fica no modo **aprendendo** e o Vigia anota o que é normal. Depois, você clica em **Começar a vigiar** no painel, e qualquer novidade vira um alerta até alguém aprovar. Uma versão nova que faz o mesmo que a anterior não gera alerta.
 
 ## Como rodar
 
-Você precisa do Java 21 ou mais novo e do PostgreSQL.
+Há dois jeitos de subir a API: com o Docker, que já traz o banco, ou direto no Java. O seu sistema precisa do Java 21 ou mais novo nos dois casos.
+
+### Com Docker
+
+Copie o arquivo `.env.exemplo` para `.env`, preencha as duas senhas e rode, na pasta do projeto:
+
+```
+docker compose up -d
+```
+
+O painel fica em `http://localhost:8080`, com o usuário `admin`. Se a porta já estiver em uso, coloque `VIGIA_PORTA=8090` no `.env`.
+
+Ao rodar o seu sistema, defina a variável de ambiente `VIGIA_TOKEN` com o mesmo valor do `.env`. Depois, siga para [Rode o seu sistema com o agente](#5-rode-o-seu-sistema-com-o-agente).
+
+### Sem Docker
+
+Você precisa do PostgreSQL. Siga os passos de 1 a 4.
 
 ### 1. Crie o banco
 
@@ -77,17 +93,23 @@ java -jar vigia-api.jar
 java "-javaagent:vigia-agente.jar=http://localhost:8080/eventos" -jar seu-sistema.jar
 ```
 
-Se o seu sistema também usa a porta 8080, suba a API com `--server.port=8090` e ajuste o endereço acima. Se quiser só ver o resultado no terminal, tire o `=` e o endereço: o agente funciona sem a API.
+Se o seu sistema também usa a porta 8080, suba a API com `--server.port=8090` e ajuste o endereço acima.
+
+O projeto aparece no painel com o nome do JAR (`seu-sistema`) ou, dentro da IDE, com o nome da pasta. Para escolher outro nome, use `-Dvigia.projeto`:
+
+```
+java "-javaagent:vigia-agente.jar=http://localhost:8080/eventos" -Dvigia.projeto=loja -jar seu-sistema.jar
+```
+
+No IntelliJ, as duas opções vão em **Run > Edit Configurations > Modify options > Add VM options**.
+
+Se quiser só ver o resultado no terminal, tire o `=` e o endereço: o agente funciona sem a API.
 
 ### 6. Comece a vigiar
 
-Use o sistema normalmente por um tempo, passando pelas partes que fazem integrações. Depois, reinicie a API assim:
+Use o sistema normalmente por um tempo, passando pelas partes que fazem integrações. Depois, abra o painel em `http://localhost:8080`, escolha o projeto e clique em **Começar a vigiar**. Se o sistema mudar muito, **Voltar a aprender** faz o caminho inverso.
 
-```
-java -jar vigia-api.jar --vigia.aprendendo=false
-```
-
-O painel fica em `http://localhost:8080`.
+Para já começar vigiando os projetos em que você ainda não usou o botão, suba a API com `--vigia.aprendendo=false`.
 
 ## O painel
 
@@ -107,6 +129,10 @@ Ao abrir o site, uma introdução curta monta a lente, uma lâmina de cada vez. 
 O botão "Pausar movimento", no topo, para a cena e a introdução, para quem prefere uma tela quieta.
 
 O painel usa [three.js](https://threejs.org) (MIT) e as fontes Funnel Display e Funnel Sans (SIL OFL 1.1), que já vêm no projeto.
+
+## Atualizando de uma versão anterior
+
+Troque os dois arquivos JAR. Na primeira vez que subir, a API ajusta o banco sozinha, e o que já estava registrado fica no projeto `sem-nome`. Como os projetos agora são separados, cada um precisa aprender de novo o que é normal.
 
 ## API
 
@@ -138,7 +164,6 @@ Sugestões, problemas e pull requests são bem-vindos. Algumas ideias para conti
 
 - observar leitura de arquivos sem gerar barulho demais
 - enviar alertas por e-mail
-- trocar o modo pelo painel, sem reiniciar a API
 
 ## Licença
 

@@ -3,21 +3,42 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${alertas.isEmpty()} ? 'Vigia' : |(${alertas.size()}) Vigia|">Vigia</title>
+    <title th:text="${todosOsAlertas == 0} ? 'Vigia' : |(${todosOsAlertas}) Vigia|">Vigia</title>
     <link rel="icon" type="image/svg+xml" th:href="@{/vigia.svg}">
     <link rel="stylesheet" th:href="@{/painel.css}">
     <noscript><meta http-equiv="refresh" content="30;url=/"></noscript>
     <script th:src="@{/js/abertura.js}"></script>
     <script type="module" th:src="@{/js/painel.js}"></script>
 </head>
-<body th:attr="data-modo=${aprendendo} ? 'aprendendo' : 'vigiando'">
+<body th:attr="data-modo=${aprendendo} ? 'aprendendo' : 'vigiando',data-projeto=${projeto}">
 <canvas class="lente" data-lado="direita" aria-hidden="true"></canvas>
 <p class="legenda" aria-hidden="true" hidden></p>
 
 <header>
-    <h1>Vigia</h1>
-    <p th:if="${aprendendo}">Aprendendo: tudo que acontece agora vira normal</p>
-    <p th:unless="${aprendendo}">Vigiando: qualquer novidade vira alerta</p>
+    <div class="marca">
+        <h1>Vigia</h1>
+        <div class="projetos">
+            <span th:if="${projetos.size() == 1}" th:text="${projeto}"></span>
+            <details th:if="${projetos.size() > 1}">
+                <summary id="escolher-projeto"><span class="escolhido" th:text="${projeto}">loja</span> <span class="situacao" th:if="${alertasEmOutros > 0}" th:text="|${alertasEmOutros} em outros|" th:attr="aria-label=|${alertasEmOutros} ${alertasEmOutros == 1 ? 'alerta' : 'alertas'} em outros projetos|"></span></summary>
+                <nav aria-label="Projetos">
+                    <a th:each="outro : ${projetos}" th:href="@{/(projeto=${outro.nome})}" th:attr="aria-current=${outro.nome == projeto} ? 'page'">
+                        <span th:text="${outro.nome}"></span>
+                        <span class="contagem" th:if="${outro.alertas > 0}" th:text="${outro.alertas == 1} ? '1 alerta' : |${outro.alertas} alertas|"></span>
+                    </a>
+                </nav>
+            </details>
+        </div>
+    </div>
+    <div class="modo">
+        <p th:if="${aprendendo}">Aprendendo: tudo que acontece agora vira normal</p>
+        <p th:unless="${aprendendo}">Vigiando: qualquer novidade vira alerta</p>
+        <form method="post" th:if="${projeto != null}" th:action="@{/painel/modo}">
+            <input type="hidden" name="projeto" th:value="${projeto}">
+            <input type="hidden" name="aprendendo" th:value="${!aprendendo}">
+            <button type="submit" class="simples" id="mudar-modo" th:text="${aprendendo} ? 'Começar a vigiar' : 'Voltar a aprender'"></button>
+        </form>
+    </div>
     <div class="acoes">
         <button type="button" class="simples movimento" hidden>Pausar movimento</button>
         <form method="post" th:action="@{/sair}"><button type="submit" class="simples">Sair</button></form>
@@ -39,6 +60,7 @@
                 <p th:text="|Primeira vez: ${alerta.primeiraVez}. Aconteceu ${alerta.vezes} ${alerta.vezes == 1 ? 'vez' : 'vezes'}.|"></p>
             </div>
             <form method="post" th:action="@{/painel/alertas/{id}/aprovar(id=${alerta.id})}">
+                <input type="hidden" name="projeto" th:value="${projeto}">
                 <button type="submit" th:id="|aprovar-${alerta.id}|" th:aria-label="|Aprovar ${alerta.biblioteca} ${alerta.versao} ${alerta.acao} ${alerta.destino}|">Aprovar</button>
                 <p>Aprove só se a biblioteca deveria mesmo fazer isso.</p>
             </form>

@@ -16,9 +16,12 @@ public class EnviadorDeEventos {
 
     private static volatile Thread threadDeEnvio;
 
+    private static volatile String projeto;
+
     private static String ultimoAviso = "";
 
-    public static void iniciar(String urlDaApi, String token) {
+    public static void iniciar(String urlDaApi, String token, String nomeDoProjeto) {
+        projeto = nomeDoProjeto;
         Thread thread = new Thread(() -> enviarSempre(urlDaApi, token), "vigia-enviador");
         thread.setDaemon(true);
         threadDeEnvio = thread;
@@ -27,7 +30,7 @@ public class EnviadorDeEventos {
 
     public static void enfileirar(String biblioteca, String acao, String destino, String chamadoPor) {
         if (threadDeEnvio != null) {
-            FILA.offer(montarJson(biblioteca, acao, destino, chamadoPor));
+            FILA.offer(montarJson(projeto, biblioteca, acao, destino, chamadoPor));
         }
     }
 
@@ -35,8 +38,9 @@ public class EnviadorDeEventos {
         return Thread.currentThread() == threadDeEnvio;
     }
 
-    static String montarJson(String biblioteca, String acao, String destino, String chamadoPor) {
-        return "{\"biblioteca\":\"" + escapar(biblioteca)
+    static String montarJson(String projeto, String biblioteca, String acao, String destino, String chamadoPor) {
+        return "{\"projeto\":\"" + escapar(projeto)
+                + "\",\"biblioteca\":\"" + escapar(biblioteca)
                 + "\",\"acao\":\"" + escapar(acao)
                 + "\",\"destino\":\"" + escapar(destino)
                 + "\",\"chamadoPor\":\"" + escapar(chamadoPor) + "\"}";

@@ -7,11 +7,15 @@ const canvas = document.querySelector('.lente');
 const legenda = document.querySelector('.legenda');
 const recado = document.querySelector('.recado');
 const main = document.querySelector('main');
+const topo = [...document.querySelectorAll('.projetos, .modo')];
 
 let lente = null;
 let nomes = [];
 let ocupado = false;
-let ultimaVersao = main.innerHTML;
+// O codigo CSRF muda a cada resposta e nao conta como novidade
+const semCodigo = html => html.replace(/name="_csrf" value="[^"]*"/g, '');
+let ultimaVersao = semCodigo(main.innerHTML);
+const versoesDoTopo = topo.map(parte => semCodigo(parte.innerHTML));
 
 /** Sem placa de video ou WebGL, o painel continua funcionando sem a cena. */
 async function ligarLente() {
@@ -63,29 +67,24 @@ async function atualizar(resposta) {
     }
     if (!resposta.ok) throw new Error('codigo ' + resposta.status);
     const nova = new DOMParser().parseFromString(await resposta.text(), 'text/html');
-    if (nova.body.dataset.modo !== document.body.dataset.modo) {
-        location.reload();
-        return;
-    }
     const mensagem = nova.querySelector('.recado').textContent.trim();
     if (mensagem) avisar(mensagem);
 
-    // O codigo CSRF muda a cada resposta e nao conta como novidade
+    atualizarTopo(nova);
     const conteudo = nova.querySelector('main');
-    const semCodigo = html => html.replace(/name="_csrf" value="[^"]*"/g, '');
-    if (semCodigo(conteudo.innerHTML) === semCodigo(ultimaVersao)) return;
+    const versao = semCodigo(conteudo.innerHTML);
+    if (versao === ultimaVersao) return;
 
     const abertas = new Set([...main.querySelectorAll('details[open]')].map(item => item.dataset.nome));
     const fechadas = new Set([...main.querySelectorAll('details:not([open])')].map(item => item.dataset.nome));
     const foco = main.contains(document.activeElement) ? document.activeElement.id : '';
     const trocar = () => {
-        ultimaVersao = conteudo.innerHTML;
+        ultimaVersao = versao;
         for (const item of conteudo.querySelectorAll('details')) {
             if (abertas.has(item.dataset.nome)) item.open = true;
             if (fechadas.has(item.dataset.nome) && item.dataset.alerta !== 'true') item.open = false;
         }
         main.replaceChildren(...conteudo.childNodes);
-        document.title = nova.title;
         lerPagina();
         if (foco) document.getElementById(foco)?.focus({ preventScroll: true });
     };
@@ -96,6 +95,25 @@ async function atualizar(resposta) {
     }
 }
 
+/** Projeto, modo e contagem de alertas mudam sem recarregar: a lente so troca de movimento. */
+function atualizarTopo(nova) {
+    document.title = nova.title;
+    const { modo, projeto } = nova.body.dataset;
+    document.body.dataset.modo = modo;
+    if (projeto) document.body.dataset.projeto = projeto;
+    lente?.aprender(modo === 'aprendendo');
+
+    nova.querySelectorAll('.projetos, .modo').forEach((parte, i) => {
+        const versao = semCodigo(parte.innerHTML);
+        // Com a lista aberta, a troca espera para nao fechar na mao de quem esta escolhendo
+        if (versao === versoesDoTopo[i] || topo[i].querySelector('details[open]')) return;
+        versoesDoTopo[i] = versao;
+        const foco = topo[i].contains(document.activeElement) ? document.activeElement.id : '';
+        topo[i].replaceChildren(...parte.childNodes);
+        if (foco) document.getElementById(foco)?.focus({ preventScroll: true });
+    });
+}
+
 let apagar;
 function avisar(texto) {
     recado.textContent = texto;
@@ -103,24 +121,44 @@ function avisar(texto) {
     apagar = setTimeout(() => { recado.textContent = ''; }, 7000);
 }
 
-main.addEventListener('submit', async evento => {
+document.addEventListener('submit', async evento => {
+    if (!evento.target.closest('main, .modo')) return;
     evento.preventDefault();
-    if (ocupado) return;
-    ocupado = true;
     const formulario = evento.target;
     const botao = formulario.querySelector('button');
+    if (botao.disabled) return;
     botao.disabled = true;
+    // Um clique no meio da atualizacao automatica espera a vez, em vez de se perder
+    while (ocupado) await new Promise(pronto => setTimeout(pronto, 50));
+    ocupado = true;
     try {
         await atualizar(await fetch(formulario.action, {
             method: 'POST', body: new URLSearchParams(new FormData(formulario)), headers: { Accept: 'text/html' },
         }));
+        botao.disabled = false;
         if (!document.activeElement || document.activeElement === document.body) main.focus({ preventScroll: true });
     } catch {
         botao.disabled = false;
-        avisar('Não foi possível aprovar. Confira se a API está ligada e tente de novo.');
+        avisar('Não deu certo. Confira se a API está ligada e tente de novo.');
     } finally {
         ocupado = false;
     }
+});
+
+function enderecoDoProjeto() {
+    const { projeto } = document.body.dataset;
+    return projeto ? '/?projeto=' + encodeURIComponent(projeto) : '/';
+}
+
+document.addEventListener('click', evento => {
+    const lista = document.querySelector('.projetos details[open]');
+    if (lista && !lista.contains(evento.target)) lista.open = false;
+});
+document.addEventListener('keydown', evento => {
+    const lista = document.querySelector('.projetos details[open]');
+    if (evento.key !== 'Escape' || !lista) return;
+    lista.open = false;
+    lista.querySelector('summary').focus();
 });
 
 let semApi = false;
@@ -128,7 +166,7 @@ setInterval(async () => {
     if (document.hidden || ocupado) return;
     ocupado = true;
     try {
-        await atualizar(await fetch('/', { headers: { Accept: 'text/html' } }));
+        await atualizar(await fetch(enderecoDoProjeto(), { headers: { Accept: 'text/html' } }));
         if (semApi) avisar('A API voltou.');
         semApi = false;
     } catch {

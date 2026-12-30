@@ -25,6 +25,8 @@ import org.springframework.web.context.WebApplicationContext;
 @Transactional
 class PainelControllerTests {
 
+    private static final String PAINEL = "/?projeto=teste-loja";
+
     @Autowired
     private WebApplicationContext contexto;
 
@@ -45,7 +47,7 @@ class PainelControllerTests {
     void mostraOAlertaComBotaoDeAprovar() throws Exception {
         Comportamento alerta = salvarAlerta("estranho.test:443");
 
-        navegador.perform(get("/"))
+        navegador.perform(get(PAINEL))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("teste-painel 1.0")))
                 .andExpect(content().string(containsString("estranho.test:443")))
@@ -57,10 +59,11 @@ class PainelControllerTests {
     void aprovarTransformaEmNormalEVoltaParaOPainel() throws Exception {
         Comportamento alerta = salvarAlerta("estranho.test:443");
 
-        navegador.perform(post(enderecoDeAprovar(alerta)).with(csrf())).andExpect(redirectedUrl("/"));
+        navegador.perform(post(enderecoDeAprovar(alerta)).param("projeto", "teste-loja").with(csrf()))
+                .andExpect(redirectedUrl(PAINEL));
 
         assertEquals(Situacao.NORMAL, alerta.getSituacao());
-        navegador.perform(get("/"))
+        navegador.perform(get(PAINEL))
                 .andExpect(content().string(not(containsString(enderecoDeAprovar(alerta)))));
     }
 
@@ -73,15 +76,46 @@ class PainelControllerTests {
     void naoExecutaCodigoRecebidoDoAgente() throws Exception {
         salvarAlerta("<script>alert(1)</script>");
 
-        navegador.perform(get("/"))
+        navegador.perform(get(PAINEL))
                 .andExpect(content().string(not(containsString("<script>"))))
                 .andExpect(content().string(containsString("&lt;script&gt;")));
+    }
+
+    @Test
+    void naoMostraOAlertaDeUmProjetoNoOutro() throws Exception {
+        salvarAlerta("estranho.test:443");
+        repositorio.saveAndFlush(new Comportamento(new NomeDeBiblioteca("teste-outra", "1.0"),
+                new Evento("teste-estoque", "teste-outra-1.0.jar", "CONEXAO", "banco.test:5432", ""), Situacao.NORMAL));
+
+        navegador.perform(get("/?projeto=teste-estoque"))
+                .andExpect(content().string(containsString("banco.test:5432")))
+                .andExpect(content().string(not(containsString("estranho.test:443"))))
+                .andExpect(content().string(containsString("href=\"/?projeto=teste-loja\"")));
+    }
+
+    @Test
+    void oBotaoTrocaOModoDoProjeto() throws Exception {
+        salvarAlerta("estranho.test:443");
+
+        navegador.perform(post("/painel/modo").param("projeto", "teste-loja").param("aprendendo", "false").with(csrf()))
+                .andExpect(redirectedUrl(PAINEL));
+        navegador.perform(get(PAINEL)).andExpect(content().string(containsString("data-modo=\"vigiando\"")));
+
+        navegador.perform(post("/painel/modo").param("projeto", "teste-loja").param("aprendendo", "true").with(csrf()))
+                .andExpect(redirectedUrl(PAINEL));
+        navegador.perform(get(PAINEL)).andExpect(content().string(containsString("data-modo=\"aprendendo\"")));
+    }
+
+    @Test
+    void naoTrocaOModoDeUmProjetoInexistente() throws Exception {
+        navegador.perform(post("/painel/modo").param("projeto", "teste-nenhum").param("aprendendo", "false").with(csrf()))
+                .andExpect(redirectedUrl("/"));
     }
 
     private Comportamento salvarAlerta(String destino) {
         return repositorio.saveAndFlush(new Comportamento(
                 new NomeDeBiblioteca("teste-painel", "1.0"),
-                new Evento("teste-painel-1.0.jar", "CONEXAO", destino, "loja-1.0.jar"), Situacao.ALERTA));
+                new Evento("teste-loja", "teste-painel-1.0.jar", "CONEXAO", destino, "loja-1.0.jar"), Situacao.ALERTA));
     }
 
     private String enderecoDeAprovar(Comportamento alerta) {

@@ -274,6 +274,7 @@ export function criarLente(canvas, { aprendendo = false } = {}) {
         apontada,
         olhar(indice) { escolhido = indice; pedirQuadro(); },
         fechar(valor) { fechada = valor; pedirQuadro(); },
+        aprender(valor) { aprendendo = valor; pedirQuadro(); },
     };
 }
 

@@ -14,12 +14,16 @@ import jakarta.persistence.UniqueConstraint;
 
 @Entity
 @Table(name = "comportamentos", uniqueConstraints = @UniqueConstraint(
-        columnNames = {"biblioteca", "versao", "acao", "destino"}))
+        name = "comportamentos_unicos",
+        columnNames = {"projeto", "biblioteca", "versao", "acao", "destino"}))
 public class Comportamento {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(nullable = false, length = Projeto.TAMANHO_DO_NOME)
+    private String projeto;
 
     @Column(nullable = false)
     private String biblioteca;
@@ -53,6 +57,7 @@ public class Comportamento {
     }
 
     public Comportamento(NomeDeBiblioteca biblioteca, Evento evento, Situacao situacao) {
+        this.projeto = evento.projeto();
         this.biblioteca = biblioteca.nome();
         this.versao = biblioteca.versao();
         this.acao = evento.acao();
@@ -83,6 +88,10 @@ public class Comportamento {
 
     public Long getId() {
         return id;
+    }
+
+    public String getProjeto() {
+        return projeto;
     }
 
     public String getBiblioteca() {

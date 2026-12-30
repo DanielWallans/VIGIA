@@ -4,3 +4,6 @@
 
 # Arquivos gerados
 target/
+
+# Senhas do Docker Compose
+.env

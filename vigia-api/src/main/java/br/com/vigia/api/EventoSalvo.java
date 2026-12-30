@@ -17,6 +17,9 @@ public class EventoSalvo {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, length = Projeto.TAMANHO_DO_NOME)
+    private String projeto;
+
     @Column(nullable = false)
     private String biblioteca;
 
@@ -33,6 +36,7 @@ public class EventoSalvo {
     }
 
     public EventoSalvo(Evento evento) {
+        this.projeto = evento.projeto();
         this.biblioteca = evento.biblioteca();
         this.acao = evento.acao();
         this.destino = evento.destino();
@@ -41,6 +45,10 @@ public class EventoSalvo {
 
     public Long getId() {
         return id;
+    }
+
+    public String getProjeto() {
+        return projeto;
     }
 
     public String getBiblioteca() {

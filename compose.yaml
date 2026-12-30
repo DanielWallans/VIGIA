@@ -1,0 +1,42 @@
+# Sobe o Vigia com o banco junto. Antes, copie .env.exemplo para .env e preencha as senhas.
+services:
+  banco:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: vigia
+      POSTGRES_DB: vigia
+      # O banco nao abre nenhuma porta: so a API, na rede interna, chega nele
+      POSTGRES_PASSWORD: vigia-interno
+    volumes:
+      - dados:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U vigia"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build: vigia-api
+    depends_on:
+      banco:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${VIGIA_PORTA:-8080}:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://banco:5432/vigia
+      VIGIA_DB_SENHA: vigia-interno
+      SPRING_SECURITY_USER_PASSWORD: ${SPRING_SECURITY_USER_PASSWORD:?preencha no arquivo .env}
+      VIGIA_TOKEN: ${VIGIA_TOKEN:?preencha no arquivo .env}
+      VIGIA_DISCORD: ${VIGIA_DISCORD:-}
+      TZ: ${TZ:-America/Sao_Paulo}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/entrar"]
+      interval: 5s
+      timeout: 5s
+      start_period: 60s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  dados:
