@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ligar um projeto</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/vigia.svg}">
+    <link rel="stylesheet" th:href="@{/painel.css}">
+    <script th:src="@{/js/abertura.js}"></script>
+    <script type="module" th:src="@{/js/pagina.js}"></script>
+</head>
+<body>
+<canvas class="lente" data-lado="direita" aria-hidden="true"></canvas>
+
+<header>
+    <div class="marca">
+        <p class="titulo">Vigia</p>
+        <a class="simples" th:href="@{/}">Voltar ao painel</a>
+    </div>
+    <div class="acoes">
+        <button type="button" class="simples movimento" hidden>Pausar movimento</button>
+        <form method="post" th:action="@{/sair}"><button type="submit" class="simples">Sair</button></form>
+    </div>
+</header>
+
+<main class="pagina">
+    <h1 class="frase">Ligar um projeto</h1>
+    <p class="apoio">Diga o nome do seu sistema e o Vigia entrega as linhas prontas. Você não muda nada no código.</p>
+
+    <form method="get" th:action="@{/ligar}">
+        <p class="erro" role="alert" th:if="${erro}" th:text="${erro}"></p>
+        <label for="nome">Nome do projeto</label>
+        <input id="nome" name="nome" th:value="${nome}" maxlength="100" autocomplete="off" autocapitalize="none" required th:autofocus="${ligacao == null}">
+        <label for="arquivo">Arquivo que abre o sistema</label>
+        <input id="arquivo" name="arquivo" th:value="${arquivo}" maxlength="104" autocomplete="off" autocapitalize="none" required aria-describedby="dica-arquivo">
+        <p class="dica" id="dica-arquivo">Um .bat, .cmd ou .jar, como run.bat ou loja.jar. Só é usado no iniciador; pela IDE, pode deixar assim.</p>
+        <button type="submit" th:text="${ligacao == null} ? 'Gerar as linhas' : 'Gerar de novo'"></button>
+    </form>
+
+    <ol class="passos" id="passos" th:if="${ligacao}">
+        <li><div>
+            <h2>Guarde o agente</h2>
+            <p>Baixe <strong>vigia-agente.jar</strong> na <a href="https://github.com/DanielWallans/VIGIA/releases/latest" target="_blank" rel="noopener">página de versões</a> e salve aqui:</p>
+            <pre class="linha" id="caminho" th:text="${agente}"></pre>
+            <button type="button" class="simples" data-copiar="caminho" hidden>Copiar caminho</button>
+            <p class="apoio">Se guardar em outra pasta, troque o caminho nas linhas abaixo. O seu sistema precisa do Java 21 ou mais novo.</p>
+            <p class="apoio" th:if="${pedeToken}">Esta API pede uma chave: defina a variável de ambiente <strong>VIGIA_TOKEN</strong> no computador do sistema, com o mesmo valor usado aqui.</p>
+        </div></li>
+        <li><div>
+            <h2>Escolha como abrir o sistema</h2>
+            <div class="jeitos">
+                <div>
+                    <p><strong>Pelo IntelliJ:</strong> cole em Run, Edit Configurations, Modify options, Add VM options.</p>
+                    <pre class="linha" id="opcoes" th:text="${ligacao.opcoes}"></pre>
+                    <button type="button" class="simples" data-copiar="opcoes" hidden>Copiar linha</button>
+                </div>
+                <div>
+                    <p><strong>Por um arquivo no Windows:</strong> salve na mesma pasta de <span th:text="${ligacao.arquivo}"></span> e abra por ele.</p>
+                    <p><a class="simples" th:href="@{/ligar/iniciador(nome=${ligacao.projeto},arquivo=${ligacao.arquivo})}">Baixar abrir-com-vigia.bat</a></p>
+                </div>
+            </div>
+        </div></li>
+        <li><div>
+            <h2>Abra o sistema</h2>
+            <p>Na primeira conexão, <strong th:text="${ligacao.projeto}"></strong> aparece sozinho no painel.</p>
+        </div></li>
+    </ol>
+</main>
+<p class="recado" role="status"></p>
+</body>
+</html>

@@ -31,15 +31,15 @@ public class AnalisadorDeComportamento {
         Optional<Comportamento> conhecido = repositorio.findByProjetoAndBibliotecaAndVersaoAndAcaoAndDestino(
                 evento.projeto(), biblioteca.nome(), biblioteca.versao(), evento.acao(), evento.destino());
         if (conhecido.isPresent()) {
-            conhecido.get().repetir();
+            conhecido.get().repetir(evento);
             return conhecido.get();
         }
 
         Situacao situacao = ehNormal(biblioteca, evento) ? Situacao.NORMAL : Situacao.ALERTA;
         Comportamento novo = repositorio.save(new Comportamento(biblioteca, evento, situacao));
         if (situacao == Situacao.ALERTA) {
-            LOG.warn("ALERTA em {}: {} {} fez algo novo: {} {}",
-                    novo.getProjeto(), novo.getBiblioteca(), novo.getVersao(), novo.descreverAcao(), novo.getDestino());
+            LOG.warn("ALERTA em {}: {} fez algo novo: {} {}",
+                    novo.getProjeto(), novo.descreverBiblioteca(), novo.descreverAcao(), novo.getDestino());
             avisos.publishEvent(AlertaCriado.de(novo));
         }
         return novo;

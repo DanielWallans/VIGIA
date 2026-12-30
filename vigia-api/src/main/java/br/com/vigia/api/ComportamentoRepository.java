@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface ComportamentoRepository extends JpaRepository<Comportamento, Long> {
@@ -29,4 +30,12 @@ public interface ComportamentoRepository extends JpaRepository<Comportamento, Lo
                 count(case when c.situacao = br.com.vigia.api.Situacao.ALERTA then 1 end), max(c.ultimaVez))
             from Comportamento c group by c.projeto order by c.projeto""")
     List<ResumoDoProjeto> resumirProjetos();
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Comportamento e set e.projeto = :novo where e.projeto = :atual")
+    void renomearProjeto(String atual, String novo);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from Comportamento e where e.projeto = :projeto")
+    void apagarProjeto(String projeto);
 }

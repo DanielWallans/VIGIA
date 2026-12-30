@@ -28,9 +28,10 @@ public class EnviadorDeEventos {
         thread.start();
     }
 
-    public static void enfileirar(String biblioteca, String acao, String destino, String chamadoPor) {
+    public static void enfileirar(String biblioteca, String acao, String destino, String chamadoPor,
+                                  String codigo) {
         if (threadDeEnvio != null) {
-            FILA.offer(montarJson(projeto, biblioteca, acao, destino, chamadoPor));
+            FILA.offer(montarJson(projeto, biblioteca, acao, destino, chamadoPor, codigo));
         }
     }
 
@@ -38,12 +39,14 @@ public class EnviadorDeEventos {
         return Thread.currentThread() == threadDeEnvio;
     }
 
-    static String montarJson(String projeto, String biblioteca, String acao, String destino, String chamadoPor) {
+    static String montarJson(String projeto, String biblioteca, String acao, String destino, String chamadoPor,
+                             String codigo) {
         return "{\"projeto\":\"" + escapar(projeto)
                 + "\",\"biblioteca\":\"" + escapar(biblioteca)
                 + "\",\"acao\":\"" + escapar(acao)
                 + "\",\"destino\":\"" + escapar(destino)
-                + "\",\"chamadoPor\":\"" + escapar(chamadoPor) + "\"}";
+                + "\",\"chamadoPor\":\"" + escapar(chamadoPor)
+                + "\",\"codigo\":\"" + escapar(codigo) + "\"}";
     }
 
     private static void enviarSempre(String urlDaApi, String token) {

@@ -11,7 +11,7 @@ public class NomeDoProjeto {
     static String descobrir(Properties sistema) {
         String nome = sistema.getProperty("vigia.projeto", "").trim();
         if (nome.isEmpty()) {
-            nome = nomeDoJar(sistema);
+            nome = jarExecutado(sistema).replaceFirst("(-\\d.*)?\\.jar$", "");
         }
         if (nome.isEmpty()) {
             nome = ultimaParte(sistema.getProperty("user.dir", ""));
@@ -19,12 +19,13 @@ public class NomeDoProjeto {
         return nome.length() > TAMANHO_MAXIMO ? nome.substring(0, TAMANHO_MAXIMO) : nome;
     }
 
-    private static String nomeDoJar(Properties sistema) {
+    /** O arquivo usado no "java -jar", ou vazio se o sistema foi iniciado de outro jeito. */
+    static String jarExecutado(Properties sistema) {
         String classpath = sistema.getProperty("java.class.path", "");
         // Com "java -jar", o comando comeca com o mesmo arquivo do classpath
         boolean rodandoUmJar = classpath.endsWith(".jar")
                 && sistema.getProperty("sun.java.command", "").startsWith(classpath);
-        return rodandoUmJar ? ultimaParte(classpath).replaceFirst("(-\\d.*)?\\.jar$", "") : "";
+        return rodandoUmJar ? ultimaParte(classpath) : "";
     }
 
     private static String ultimaParte(String caminho) {

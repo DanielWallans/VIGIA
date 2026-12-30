@@ -52,6 +52,8 @@ class PainelControllerTests {
                 .andExpect(content().string(containsString("teste-painel 1.0")))
                 .andExpect(content().string(containsString("estranho.test:443")))
                 .andExpect(content().string(containsString("Chamado por: loja-1.0.jar")))
+                .andExpect(content().string(containsString("loja.App.main, linha 3")))
+                .andExpect(content().string(containsString("Visto em 1 execução do sistema.")))
                 .andExpect(content().string(containsString(enderecoDeAprovar(alerta))));
     }
 
@@ -85,7 +87,7 @@ class PainelControllerTests {
     void naoMostraOAlertaDeUmProjetoNoOutro() throws Exception {
         salvarAlerta("estranho.test:443");
         repositorio.saveAndFlush(new Comportamento(new NomeDeBiblioteca("teste-outra", "1.0"),
-                new Evento("teste-estoque", "teste-outra-1.0.jar", "CONEXAO", "banco.test:5432", ""), Situacao.NORMAL));
+                new Evento("teste-estoque", "teste-outra-1.0.jar", "CONEXAO", "banco.test:5432", "", ""), Situacao.NORMAL));
 
         navegador.perform(get("/?projeto=teste-estoque"))
                 .andExpect(content().string(containsString("banco.test:5432")))
@@ -115,7 +117,8 @@ class PainelControllerTests {
     private Comportamento salvarAlerta(String destino) {
         return repositorio.saveAndFlush(new Comportamento(
                 new NomeDeBiblioteca("teste-painel", "1.0"),
-                new Evento("teste-loja", "teste-painel-1.0.jar", "CONEXAO", destino, "loja-1.0.jar"), Situacao.ALERTA));
+                new Evento("teste-loja", "teste-painel-1.0.jar", "CONEXAO", destino, "loja-1.0.jar",
+                        "loja.App.main, linha 3"), Situacao.ALERTA));
     }
 
     private String enderecoDeAprovar(Comportamento alerta) {

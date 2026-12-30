@@ -40,6 +40,9 @@ public class Comportamento {
     @Column(length = 1000)
     private String chamadoPor;
 
+    @Column(length = Evento.TAMANHO_DO_CODIGO)
+    private String codigo;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Situacao situacao;
@@ -63,22 +66,38 @@ public class Comportamento {
         this.acao = evento.acao();
         this.destino = evento.destino();
         this.chamadoPor = evento.chamadoPor();
+        this.codigo = evento.codigo();
         this.situacao = situacao;
         this.vezes = 1;
         this.primeiraVez = Instant.now();
         this.ultimaVez = primeiraVez;
     }
 
+    public String descreverBiblioteca() {
+        return temVersao() ? biblioteca + " " + versao : biblioteca;
+    }
+
+    public boolean temVersao() {
+        return !versao.equals(NomeDeBiblioteca.SEM_VERSAO);
+    }
+
     public String descreverAcao() {
         return switch (acao) {
             case "CONEXAO" -> "conectou em";
             case "COMANDO" -> "executou";
+            case "LINK" -> "abriu no navegador";
+            case "ARQUIVO" -> "abriu";
             default -> acao;
         };
     }
 
-    public void repetir() {
+    /** O agente avisa uma vez por execucao do sistema, entao "vezes" conta execucoes. */
+    public void repetir(Evento evento) {
         vezes++;
+        // A linha muda quando o codigo muda: vale a mais recente
+        if (!evento.codigo().isEmpty()) {
+            codigo = evento.codigo();
+        }
         ultimaVez = Instant.now();
     }
 
@@ -112,6 +131,10 @@ public class Comportamento {
 
     public String getChamadoPor() {
         return chamadoPor;
+    }
+
+    public String getCodigo() {
+        return codigo;
     }
 
     public Situacao getSituacao() {

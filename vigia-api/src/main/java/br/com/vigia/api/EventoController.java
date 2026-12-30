@@ -18,15 +18,19 @@ public class EventoController {
 
     private final EventoRepository repositorio;
     private final AnalisadorDeComportamento analisador;
+    private final CadastroDeProjetos cadastro;
 
-    public EventoController(EventoRepository repositorio, AnalisadorDeComportamento analisador) {
+    public EventoController(EventoRepository repositorio, AnalisadorDeComportamento analisador,
+                            CadastroDeProjetos cadastro) {
         this.repositorio = repositorio;
         this.analisador = analisador;
+        this.cadastro = cadastro;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public EventoSalvo registrar(@Valid @RequestBody Evento evento) {
+    public EventoSalvo registrar(@Valid @RequestBody Evento recebido) {
+        Evento evento = cadastro.corrigirNome(recebido);
         analisador.analisar(evento);
         return repositorio.save(new EventoSalvo(evento));
     }

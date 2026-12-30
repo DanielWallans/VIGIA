@@ -68,10 +68,13 @@ public class AvisoNoDiscord {
     }
 
     static String montarTexto(AlertaCriado alerta) {
-        String texto = "Comportamento novo em " + codigo(alerta.projeto()) + ": " + codigo(alerta.biblioteca() + " " + alerta.versao())
+        String texto = "Comportamento novo em " + codigo(alerta.projeto()) + ": " + codigo(alerta.biblioteca())
                 + " " + alerta.acao() + " " + codigo(alerta.destino());
         if (alerta.chamadoPor() != null && !alerta.chamadoPor().isBlank()) {
             texto += "\nChamado por: " + codigo(alerta.chamadoPor());
+        }
+        if (alerta.codigo() != null && !alerta.codigo().isBlank()) {
+            texto += "\nFeito em: " + codigo(alerta.codigo());
         }
         return texto;
     }

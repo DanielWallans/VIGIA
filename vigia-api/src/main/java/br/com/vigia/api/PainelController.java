@@ -52,7 +52,7 @@ public class PainelController {
     public String aprovar(@PathVariable("id") Long id,
                           @RequestParam(name = "projeto", required = false) String projeto, RedirectAttributes aviso) {
         return voltar(projeto, aviso, analisador.aprovar(id)
-                .map(c -> "Aprovado: " + c.getBiblioteca() + " " + c.getVersao() + " " + c.descreverAcao() + " "
+                .map(c -> "Aprovado: " + c.descreverBiblioteca() + " " + c.descreverAcao() + " "
                         + c.getDestino() + ".")
                 .orElse("Esse alerta não existe mais."));
     }

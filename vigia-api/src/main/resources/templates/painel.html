@@ -29,6 +29,7 @@
                 </nav>
             </details>
         </div>
+        <a class="simples ligar" th:href="@{/ligar}">Ligar um projeto</a>
     </div>
     <div class="modo">
         <p th:if="${aprendendo}">Aprendendo: tudo que acontece agora vira normal</p>
@@ -54,14 +55,15 @@
     <section class="alertas" th:unless="${alertas.isEmpty()}" th:classappend="${alertas.size() > 3} ? 'muitos'" aria-labelledby="titulo-alertas">
         <h2 id="titulo-alertas" th:text="${alertas.size() == 1} ? '1 comportamento fora do normal' : |${alertas.size()} comportamentos fora do normal|"></h2>
         <article class="alerta" th:each="alerta : ${alertas}" th:attr="data-nome=${alerta.biblioteca}">
-            <h3 class="frase"><span th:text="|${alerta.biblioteca} ${alerta.versao}|">biblioteca 1.0</span> <span th:text="${alerta.acao}">conectou em</span> <span th:text="${alerta.destino}">destino:443</span></h3>
+            <h3 class="frase"><span th:text="${alerta.nomeCompleto}">biblioteca 1.0</span> <span th:text="${alerta.acao}">conectou em</span> <span th:text="${alerta.destino}">destino:443</span></h3>
             <div class="apoio">
+                <p th:unless="${#strings.isEmpty(alerta.codigo)}">Feito em <strong th:text="${alerta.codigo}"></strong></p>
                 <p th:unless="${#strings.isEmpty(alerta.chamadoPor)}" th:text="|Chamado por: ${alerta.chamadoPor}|"></p>
-                <p th:text="|Primeira vez: ${alerta.primeiraVez}. Aconteceu ${alerta.vezes} ${alerta.vezes == 1 ? 'vez' : 'vezes'}.|"></p>
+                <p th:text="|Primeira vez: ${alerta.primeiraVez}. Visto em ${alerta.execucoes()} do sistema.|"></p>
             </div>
             <form method="post" th:action="@{/painel/alertas/{id}/aprovar(id=${alerta.id})}">
                 <input type="hidden" name="projeto" th:value="${projeto}">
-                <button type="submit" th:id="|aprovar-${alerta.id}|" th:aria-label="|Aprovar ${alerta.biblioteca} ${alerta.versao} ${alerta.acao} ${alerta.destino}|">Aprovar</button>
+                <button type="submit" th:id="|aprovar-${alerta.id}|" th:aria-label="|Aprovar ${alerta.nomeCompleto} ${alerta.acao} ${alerta.destino}|">Aprovar</button>
                 <p>Aprove só se a biblioteca deveria mesmo fazer isso.</p>
             </form>
         </article>
@@ -70,6 +72,7 @@
     <section class="bibliotecas" aria-labelledby="titulo-bibliotecas">
         <h2 id="titulo-bibliotecas">Bibliotecas</h2>
         <p class="apoio" th:if="${bibliotecas.isEmpty()}">Nada registrado ainda. Rode um sistema com o agente para começar.</p>
+        <p th:if="${bibliotecas.isEmpty()}"><a class="botao" th:href="@{/ligar}">Ligar um projeto</a></p>
         <details class="biblioteca" th:each="biblioteca : ${bibliotecas}" th:open="${biblioteca.alerta()}"
                  th:attr="data-nome=${biblioteca.nome},data-alerta=${biblioteca.alerta()}">
             <summary>
@@ -79,10 +82,12 @@
             <ul>
                 <li th:each="item : ${biblioteca.itens}">
                     <p><span th:text="${item.acao}"></span> <strong th:text="${item.destino}"></strong></p>
-                    <p class="apoio"><span th:text="|Versão ${item.versao}, ${item.vezes} ${item.vezes == 1 ? 'vez' : 'vezes'}, última em ${item.ultimaVez}|"></span><span class="situacao" th:if="${item.alerta}">, aguardando aprovação</span></p>
+                    <p class="apoio"><span th:text="|${item.versao == null ? 'Visto' : 'Versão ' + item.versao + ', visto'} em ${item.execucoes()}, a última em ${item.ultimaVez}|"></span><span class="situacao" th:if="${item.alerta}">, aguardando aprovação</span></p>
+                    <p class="apoio" th:unless="${#strings.isEmpty(item.codigo)}" th:text="|Feito em ${item.codigo}|"></p>
                 </li>
             </ul>
         </details>
+        <p class="ajustar" th:if="${projeto != null}"><a class="simples" th:href="@{/ajustes(projeto=${projeto})}">Renomear ou apagar este projeto</a></p>
     </section>
 </main>
 <p class="recado" role="status" th:text="${mensagem}"></p>
