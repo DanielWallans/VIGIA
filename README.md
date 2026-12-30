@@ -1,5 +1,7 @@
 # Vigia
 
+[![Testes](https://github.com/DanielWallans/VIGIA/actions/workflows/testes.yml/badge.svg)](https://github.com/DanielWallans/VIGIA/actions/workflows/testes.yml)
+
 Quantas bibliotecas de terceiros rodam dentro do seu sistema Java? E o que cada uma delas anda fazendo?
 
 O Vigia responde a segunda pergunta. Ele roda junto com o seu sistema, descobre qual biblioteca abriu cada conexão ou executou cada comando e avisa quando uma delas faz algo que nunca tinha feito.

@@ -1,0 +1,41 @@
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: vigia
+          POSTGRES_PASSWORD: somente-para-testes
+          POSTGRES_DB: vigia
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vigia"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      VIGIA_DB_SENHA: somente-para-testes
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Agente
+        run: mvn -B -ntp -f vigia-agente/pom.xml package
+      - name: API
+        run: mvn -B -ntp -f vigia-api/pom.xml package
